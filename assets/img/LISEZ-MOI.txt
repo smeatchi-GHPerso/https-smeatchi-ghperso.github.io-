@@ -1,0 +1,6 @@
+Déposez ici votre photo de profil (image carrée, 600 x 600 px suffisent),
+puis indiquez son nom dans data/contenu.js :
+
+    photo: "assets/img/portrait.jpg",
+
+Tant que ce champ reste vide, le site affiche votre monogramme.

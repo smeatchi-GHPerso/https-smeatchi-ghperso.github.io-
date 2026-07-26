@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sourou Meatchi — Revenue management, données et intelligence artificielle</title>
+<meta name="description" content="Enseignant-chercheur. Tarification algorithmique, science des données et intelligence artificielle appliquées au tourisme, à l'hôtellerie et à la restauration. Ressources pédagogiques en accès libre.">
+<meta name="author" content="Sourou Meatchi">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Sourou Meatchi — Revenue management, données et intelligence artificielle">
+<meta property="og:description" content="Tarification algorithmique, science des données et intelligence artificielle appliquées aux services touristiques. Simulateurs et supports de cours en accès libre.">
+<meta property="og:locale" content="fr_FR">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%2316233c'/><text x='50' y='68' font-size='46' font-family='Georgia,serif' fill='%23c9963a' text-anchor='middle'>SM</text></svg>">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<a class="skip" href="#contenu" data-t="skip">Aller au contenu principal</a>
+
+<!-- ══════════ NAVIGATION ══════════ -->
+<nav class="nav" aria-label="Navigation principale">
+  <div class="wrap">
+    <a class="marque" href="#accueil">
+      <span class="mono-logo" id="monoLogo">SM</span>
+      <span>
+        <b id="navNom">Sourou Meatchi</b>
+        <span data-t="navSous">Revenue management · Données · IA</span>
+      </span>
+    </a>
+    <button class="burger" id="burger" aria-label="Menu" aria-expanded="false"><span></span></button>
+    <div class="nav-liens" id="navLiens">
+      <a href="#apropos"       data-t="navApropos">À propos</a>
+      <a href="#recherche"     data-t="navRecherche">Recherche</a>
+      <a href="#enseignements" data-t="navEnseignements">Enseignements</a>
+      <a href="#ressources"    data-t="navRessources">Ressources</a>
+      <a href="#publications"  data-t="navPublications">Publications</a>
+      <a href="#contact"       data-t="navContact">Contact</a>
+      <span class="lang" role="group" aria-label="Langue">
+        <button id="btnFr" class="on" lang="fr">FR</button>
+        <button id="btnEn" lang="en">EN</button>
+      </span>
+    </div>
+  </div>
+</nav>
+
+<!-- ══════════ HÉROS ══════════ -->
+<header class="hero" id="accueil">
+  <div class="wrap">
+    <div>
+      <div class="surtitre" data-t="heroSur">Enseignant-chercheur</div>
+      <h1 id="heroNom">Sourou Meatchi</h1>
+      <p class="role" id="heroRole"></p>
+      <p class="accroche" id="heroAccroche"></p>
+      <div class="hero-actions">
+        <a class="btn btn-or" href="#ressources" data-t="heroBtn1">Ressources pédagogiques</a>
+        <a class="btn btn-clair" href="#recherche" data-t="heroBtn2">Axes de recherche</a>
+        <a class="btn btn-clair" href="#contact" data-t="heroBtn3">Me contacter</a>
+      </div>
+    </div>
+    <div id="portrait"></div>
+  </div>
+</header>
+
+<main id="contenu">
+
+<!-- ══════════ À PROPOS ══════════ -->
+<section id="apropos">
+  <div class="wrap">
+    <div class="titre-sec">
+      <div class="kicker" data-t="kickApropos">Présentation</div>
+      <h2 data-t="titreApropos">À propos</h2>
+    </div>
+    <div class="prose" id="bio"></div>
+  </div>
+</section>
+
+<!-- ══════════ RECHERCHE ══════════ -->
+<section id="recherche">
+  <div class="wrap">
+    <div class="titre-sec">
+      <div class="kicker" data-t="kickRecherche">Travaux</div>
+      <h2 data-t="titreRecherche">Axes de recherche</h2>
+      <p data-t="sousRecherche">Quatre thématiques articulées autour d'une même question : comment les données et les modèles transforment-ils la décision économique dans les services ?</p>
+    </div>
+    <div class="grille g2" id="axes"></div>
+  </div>
+</section>
+
+<!-- ══════════ ENSEIGNEMENTS ══════════ -->
+<section id="enseignements">
+  <div class="wrap">
+    <div class="titre-sec">
+      <div class="kicker" data-t="kickEns">Pédagogie</div>
+      <h2 data-t="titreEns">Enseignements</h2>
+      <p data-t="sousEns">Les supports associés à chaque cours sont accessibles depuis la section Ressources.</p>
+    </div>
+    <div id="cours"></div>
+  </div>
+</section>
+
+<!-- ══════════ RESSOURCES ══════════ -->
+<section id="ressources">
+  <div class="wrap">
+    <div class="titre-sec">
+      <div class="kicker" data-t="kickRes">Accès libre</div>
+      <h2 data-t="titreRes">Ressources pédagogiques</h2>
+      <p data-t="sousRes">Simulateurs, classeurs de calcul et supports de cours, librement téléchargeables pour un usage pédagogique.</p>
+    </div>
+
+    <div class="barre-filtres">
+      <div class="recherche">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input type="search" id="rech" data-tp="phRech" placeholder="Rechercher une ressource…" aria-label="Rechercher une ressource">
+      </div>
+      <div class="filtres" id="filtres"></div>
+    </div>
+
+    <div class="grille g-auto" id="listeRes"></div>
+    <div class="vide" id="resVide" style="display:none" data-t="resVide">Aucune ressource ne correspond à cette recherche.</div>
+  </div>
+</section>
+
+<!-- ══════════ PUBLICATIONS ══════════ -->
+<section id="publications">
+  <div class="wrap">
+    <div class="titre-sec">
+      <div class="kicker" data-t="kickPub">Travaux publiés</div>
+      <h2 data-t="titrePub">Publications</h2>
+      <p data-t="sousPub">Ouvrages, articles et communications.</p>
+    </div>
+    <div id="listePub"></div>
+  </div>
+</section>
+
+<!-- ══════════ CONTACT ══════════ -->
+<section id="contact">
+  <div class="wrap">
+    <div class="titre-sec">
+      <div class="kicker" data-t="kickContact">Échanger</div>
+      <h2 data-t="titreContact">Contact</h2>
+    </div>
+    <div class="contact-grille">
+      <div class="prose">
+        <p data-t="contactTexte">Je suis ouvert aux collaborations de recherche, aux interventions en formation initiale ou continue, et aux échanges avec les professionnels du secteur sur les usages concrets de la tarification algorithmique. Les enseignants qui souhaitent réutiliser les outils de ce site peuvent me contacter pour obtenir les corrigés et les jeux de données d'évaluation.</p>
+      </div>
+      <ul class="coord" id="coord"></ul>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <h4 data-t="footTitre1">Réutilisation</h4>
+      <p id="footLicence"></p>
+      <p id="footMentions"></p>
+    </div>
+    <div>
+      <h4 data-t="footTitre2">Navigation</h4>
+      <p>
+        <a href="#apropos" data-t="navApropos">À propos</a> ·
+        <a href="#recherche" data-t="navRecherche">Recherche</a> ·
+        <a href="#enseignements" data-t="navEnseignements">Enseignements</a><br>
+        <a href="#ressources" data-t="navRessources">Ressources</a> ·
+        <a href="#publications" data-t="navPublications">Publications</a> ·
+        <a href="#contact" data-t="navContact">Contact</a>
+      </p>
+    </div>
+  </div>
+  <div class="wrap footer-bas">
+    <span id="copy"></span>
+    <span data-t="footHaut"><a href="#accueil">Haut de page ↑</a></span>
+  </div>
+</footer>
+
+<script src="data/contenu.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>

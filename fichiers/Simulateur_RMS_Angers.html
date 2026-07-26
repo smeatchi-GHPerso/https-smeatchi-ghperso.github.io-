@@ -1,0 +1,2418 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AnjouRMS — Simulateur de Revenue Management | Hôtel Le Quai d'Anjou ***</title>
+<style>
+:root{
+  --bg:#0e1420; --bg2:#151d2c; --panel:#1b2536; --panel2:#222e43;
+  --line:#2c3b55; --txt:#e8eef7; --muted:#93a4bf; --dim:#6b7d99;
+  --acc:#4da3ff; --acc2:#7ee0c0; --gold:#f0b429; --red:#ff6b6b;
+  --green:#3ddc97; --orange:#ff9f43; --purple:#b088f9;
+  --r:10px; --mono:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  font-size:13px;line-height:1.45}
+h1,h2,h3,h4{margin:0;font-weight:650}
+button{font-family:inherit}
+a{color:var(--acc)}
+
+/* ============ TOPBAR ============ */
+.topbar{display:flex;align-items:center;gap:16px;padding:10px 18px;
+  background:linear-gradient(90deg,#111a29,#1a2740);border-bottom:1px solid var(--line);
+  position:sticky;top:0;z-index:50}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-mark{width:34px;height:34px;border-radius:9px;
+  background:linear-gradient(135deg,var(--acc),var(--acc2));display:grid;place-items:center;
+  font-weight:800;color:#0b1220;font-size:15px;letter-spacing:-.5px}
+.logo-txt b{font-size:15px;letter-spacing:.3px}
+.logo-txt div{font-size:10.5px;color:var(--muted)}
+.topbar .spacer{flex:1}
+.bizdate{display:flex;align-items:center;gap:8px;background:var(--panel);
+  border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:12px}
+.bizdate label{color:var(--muted)}
+.bizdate input,.bizdate select{background:#0d1523;color:var(--txt);border:1px solid var(--line);
+  border-radius:6px;padding:3px 6px;font-family:inherit;font-size:12px}
+.badge-live{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--green)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);
+  box-shadow:0 0 0 0 rgba(61,220,151,.6);animation:pulse 2s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 7px rgba(61,220,151,0)}100%{box-shadow:0 0 0 0 rgba(61,220,151,0)}}
+
+/* ============ TABS ============ */
+.tabs{display:flex;gap:2px;padding:0 14px;background:var(--bg2);
+  border-bottom:1px solid var(--line);overflow-x:auto;position:sticky;top:55px;z-index:49}
+.tab{padding:10px 14px;border:none;background:transparent;color:var(--muted);
+  cursor:pointer;font-size:12.5px;font-weight:600;border-bottom:2px solid transparent;white-space:nowrap}
+.tab:hover{color:var(--txt)}
+.tab.on{color:var(--acc);border-bottom-color:var(--acc);background:rgba(77,163,255,.06)}
+.tab .num{display:inline-block;width:17px;height:17px;line-height:17px;text-align:center;
+  border-radius:4px;background:#2b3a55;color:var(--dim);font-size:10px;margin-right:6px}
+.tab.on .num{background:var(--acc);color:#0b1220}
+
+/* ============ LAYOUT ============ */
+.page{display:none;padding:16px 18px 60px}
+.page.on{display:block}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.g5{grid-template-columns:repeat(5,1fr)}
+.g6{grid-template-columns:repeat(6,1fr)}
+@media(max-width:1200px){.g4,.g5,.g6{grid-template-columns:repeat(3,1fr)}.g3{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:800px){.g2,.g3,.g4,.g5,.g6{grid-template-columns:1fr}}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.card h3{font-size:12.5px;color:var(--txt);margin-bottom:3px;
+  display:flex;align-items:center;justify-content:space-between;gap:8px}
+.card .sub{font-size:10.5px;color:var(--dim);margin-bottom:10px}
+.section-title{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;
+  color:var(--dim);margin:20px 0 9px;font-weight:700}
+.section-title:first-child{margin-top:0}
+
+/* KPI */
+.kpi{background:linear-gradient(160deg,var(--panel),#1a2434);border:1px solid var(--line);
+  border-radius:var(--r);padding:12px 13px;position:relative;overflow:hidden}
+.kpi::after{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--acc)}
+.kpi.k2::after{background:var(--acc2)}.kpi.k3::after{background:var(--gold)}
+.kpi.k4::after{background:var(--purple)}.kpi.k5::after{background:var(--green)}
+.kpi .lab{font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--dim);font-weight:700}
+.kpi .val{font-size:23px;font-weight:750;letter-spacing:-.6px;margin:3px 0 1px;font-variant-numeric:tabular-nums}
+.kpi .var{font-size:11px;font-weight:600}
+.up{color:var(--green)}.down{color:var(--red)}.flat{color:var(--muted)}
+
+/* TABLES */
+table{width:100%;border-collapse:collapse;font-size:11.5px;font-variant-numeric:tabular-nums}
+th{text-align:right;padding:6px 7px;color:var(--dim);font-size:10px;text-transform:uppercase;
+  letter-spacing:.6px;border-bottom:1px solid var(--line);font-weight:700;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td{padding:5px 7px;text-align:right;border-bottom:1px solid rgba(44,59,85,.45);white-space:nowrap}
+tbody tr:hover{background:rgba(77,163,255,.05)}
+tfoot td{font-weight:700;border-top:2px solid var(--line);border-bottom:none;color:var(--txt)}
+.tw{overflow:auto;max-height:520px}
+.tw table{min-width:100%}
+.tw thead th{position:sticky;top:0;background:var(--panel);z-index:2}
+
+/* FORMS */
+.field{margin-bottom:9px}
+.field label{display:block;font-size:10.5px;color:var(--muted);margin-bottom:3px;font-weight:600}
+input[type=number],input[type=text],input[type=date],select{width:100%;background:#0d1523;
+  color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:6px 8px;
+  font-family:inherit;font-size:12px;font-variant-numeric:tabular-nums}
+input:focus,select:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 2px rgba(77,163,255,.15)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.inline{display:flex;align-items:center;gap:8px}
+.chk{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);cursor:pointer}
+.chk input{accent-color:var(--acc)}
+
+.btn{background:var(--acc);color:#08111f;border:none;border-radius:7px;padding:7px 13px;
+  font-weight:700;font-size:12px;cursor:pointer}
+.btn:hover{filter:brightness(1.1)}
+.btn.ghost{background:transparent;color:var(--acc);border:1px solid var(--acc)}
+.btn.grey{background:var(--panel2);color:var(--txt);border:1px solid var(--line)}
+.btn.warn{background:var(--gold);color:#2a1c00}
+.btn.dgr{background:var(--red);color:#2a0000}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.sm{padding:4px 9px;font-size:11px}
+
+/* PILLS */
+.pill{display:inline-block;padding:1px 7px;border-radius:20px;font-size:10px;font-weight:700;
+  letter-spacing:.3px}
+.p-open{background:rgba(61,220,151,.16);color:var(--green)}
+.p-close{background:rgba(255,107,107,.16);color:var(--red)}
+.p-warn{background:rgba(240,180,41,.16);color:var(--gold)}
+.p-info{background:rgba(77,163,255,.16);color:var(--acc)}
+.p-mice{background:rgba(176,136,249,.16);color:var(--purple)}
+.p-grey{background:rgba(147,164,191,.14);color:var(--muted)}
+
+/* CALENDAR */
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.cal .hd{text-align:center;font-size:10px;color:var(--dim);font-weight:700;
+  text-transform:uppercase;letter-spacing:.5px;padding-bottom:2px}
+.cell{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:6px;
+  min-height:78px;cursor:pointer;position:relative;transition:.12s}
+.cell:hover{border-color:var(--acc);transform:translateY(-1px)}
+.cell.sel{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.cell .d{font-size:10px;color:var(--muted);font-weight:700;display:flex;justify-content:space-between}
+.cell .bar{font-size:16px;font-weight:750;letter-spacing:-.5px;margin:2px 0}
+.cell .occ{height:4px;background:#0d1523;border-radius:3px;overflow:hidden;margin:4px 0 3px}
+.cell .occ i{display:block;height:100%;background:var(--acc)}
+.cell .meta{font-size:9.5px;color:var(--dim);display:flex;justify-content:space-between}
+.cell.ev{background:linear-gradient(160deg,#2a2440,#222e43)}
+.cell .evtag{position:absolute;top:4px;right:5px;font-size:8.5px;color:var(--purple);font-weight:700}
+.heat-1{background:#1d3b2c}.heat-2{background:#25452e}.heat-3{background:#3d4326}
+.heat-4{background:#4a3823}.heat-5{background:#4d2a26}
+
+/* CHART */
+.chart{width:100%;height:auto;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:10.5px;color:var(--muted);margin-top:7px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+
+/* MISC */
+.note{background:rgba(77,163,255,.07);border-left:3px solid var(--acc);border-radius:0 7px 7px 0;
+  padding:9px 12px;font-size:11.5px;color:var(--muted);margin:10px 0}
+.note b{color:var(--txt)}
+.note.w{background:rgba(240,180,41,.07);border-left-color:var(--gold)}
+.note.g{background:rgba(61,220,151,.07);border-left-color:var(--green)}
+.note.r{background:rgba(255,107,107,.07);border-left-color:var(--red)}
+.mono{font-family:var(--mono);font-size:11px}
+.reco{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:8px;
+  background:var(--panel2);border:1px solid var(--line);margin-bottom:6px;font-size:11.5px}
+.reco .ic{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;
+  font-size:12px;font-weight:800;flex:none}
+.reco .tx{flex:1}
+.reco .tx b{display:block;font-size:11.5px;color:var(--txt)}
+.reco .tx span{color:var(--dim);font-size:10.5px}
+
+.hr{height:1px;background:var(--line);margin:14px 0}
+.flexrow{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.flexrow>*{flex:1;min-width:110px}
+.flexrow .nogrow{flex:none;min-width:auto}
+.tiny{font-size:10px;color:var(--dim)}
+.big{font-size:26px;font-weight:750;letter-spacing:-.7px}
+.right{text-align:right}.center{text-align:center}
+.c-acc{color:var(--acc)}.c-g{color:var(--green)}.c-r{color:var(--red)}
+.c-gold{color:var(--gold)}.c-p{color:var(--purple)}.c-m{color:var(--muted)}
+.stepbar{display:flex;gap:4px;margin:10px 0}
+.stepbar i{flex:1;height:5px;border-radius:3px;background:var(--panel2)}
+.stepbar i.done{background:var(--acc)}
+.stepbar i.now{background:var(--gold)}
+.scoreboard td:first-child{font-weight:600}
+.toast{position:fixed;bottom:18px;right:18px;background:var(--panel2);border:1px solid var(--acc);
+  border-radius:9px;padding:11px 15px;font-size:12px;z-index:99;box-shadow:0 8px 30px rgba(0,0,0,.5);
+  opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none}
+.toast.on{opacity:1;transform:translateY(0)}
+.footer{padding:18px;text-align:center;font-size:10.5px;color:var(--dim);border-top:1px solid var(--line)}
+details{margin:8px 0}
+summary{cursor:pointer;font-size:11.5px;color:var(--acc);font-weight:600;padding:4px 0}
+details p,details ul{font-size:11.5px;color:var(--muted);margin:6px 0}
+details li{margin-bottom:4px}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-mark">RM</div>
+    <div class="logo-txt">
+      <b>AnjouRMS</b>
+      <div>Hôtel Le Quai d'Anjou ★★★ — Angers · 68 chambres</div>
+    </div>
+  </div>
+  <div class="spacer"></div>
+  <span class="badge-live"><span class="dot"></span> Données synchronisées PMS</span>
+  <div class="bizdate">
+    <label>Date de gestion</label>
+    <input type="date" id="bizDate" value="2026-02-16" style="width:135px">
+  </div>
+  <div class="bizdate">
+    <label>Scénario</label>
+    <select id="seedSel" style="width:120px">
+      <option value="1">A — Base</option>
+      <option value="7">B — Reprise</option>
+      <option value="13">C — Tension</option>
+      <option value="21">D — Crise</option>
+      <option value="33">E — Examen</option>
+    </select>
+  </div>
+  <button class="btn sm grey" onclick="recompute(true)">↻ Recalculer</button>
+</div>
+
+<div class="tabs" id="tabs"></div>
+
+<!-- ══════════ 1. DASHBOARD ══════════ -->
+<div class="page on" id="pg-dash">
+  <div class="section-title">Performance — période glissante 30 jours à partir de la date de gestion</div>
+  <div class="grid g6" id="kpiRow"></div>
+
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card">
+      <h3>Courbe de réservation cumulée (OTB) — 90 jours à venir <span class="tiny">chambres/nuit</span></h3>
+      <div class="sub">Comparaison On-The-Books actuel vs. même date N-1 vs. prévision finale</div>
+      <div id="chOtb"></div>
+      <div class="legend">
+        <span><i style="background:#4da3ff"></i>OTB actuel</span>
+        <span><i style="background:#93a4bf"></i>OTB N-1</span>
+        <span><i style="background:#7ee0c0"></i>Prévision finale</span>
+        <span><i style="background:#ff6b6b"></i>Capacité (68)</span>
+      </div>
+    </div>
+    <div class="card">
+      <h3>RevPAR quotidien prévisionnel <span class="tiny">€</span></h3>
+      <div class="sub">Décomposition TO × ADR — 90 prochaines nuitées</div>
+      <div id="chRevpar"></div>
+      <div class="legend">
+        <span><i style="background:#f0b429"></i>RevPAR prévisionnel</span>
+        <span><i style="background:#93a4bf"></i>RevPAR N-1</span>
+        <span><i style="background:#7ee0c0"></i>Moyenne mobile 7j</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid g3" style="margin-top:12px">
+    <div class="card" style="grid-column:span 2">
+      <h3>Alertes &amp; recommandations du système</h3>
+      <div class="sub">Générées automatiquement par comparaison prévision / OTB / seuils de déclenchement</div>
+      <div id="alerts"></div>
+    </div>
+    <div class="card">
+      <h3>Indices de performance concurrentielle</h3>
+      <div class="sub">Base 100 = parité avec le competitive set (5 hôtels 3★ Angers)</div>
+      <div id="idxBox"></div>
+    </div>
+  </div>
+
+  <div class="grid g2" style="margin-top:12px">
+    <div class="card">
+      <h3>Synthèse mensuelle glissante (12 mois)</h3>
+      <div class="sub">Budget vs. prévision vs. N-1</div>
+      <div class="tw" id="tblMonth"></div>
+    </div>
+    <div class="card">
+      <h3>Compte d'exploitation simplifié — 30 prochains jours</h3>
+      <div class="sub">Du chiffre d'affaires hébergement au GOP</div>
+      <div id="pnlBox"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ 2. PRÉVISION ══════════ -->
+<div class="page" id="pg-fcst">
+  <div class="grid g4">
+    <div class="card" style="grid-column:span 1">
+      <h3>Paramètres de prévision</h3>
+      <div class="sub">Modèle additif pick-up + lissage</div>
+      <div class="field">
+        <label>Méthode de prévision</label>
+        <select id="fcMethod">
+          <option value="pickup">Pick-up additif (référence hôtellerie)</option>
+          <option value="mult">Pick-up multiplicatif</option>
+          <option value="reg">Régression sur historique 3 ans</option>
+          <option value="ml">Ensemble ML (gradient boosting)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Fenêtre d'historique (jours) : <b id="fcWinV">60</b></label>
+        <input type="range" id="fcWin" min="14" max="180" step="7" value="60">
+      </div>
+      <div class="field">
+        <label>Poids du N-1 dans le mix : <b id="fcLyV">40</b> %</label>
+        <input type="range" id="fcLy" min="0" max="100" step="5" value="40">
+      </div>
+      <div class="field">
+        <label>Coefficient événementiel <b id="fcEvV">1.00</b></label>
+        <input type="range" id="fcEv" min="0.5" max="2" step="0.05" value="1">
+      </div>
+      <label class="chk"><input type="checkbox" id="fcUncon" checked> Démasquer la demande contrainte (unconstraining)</label>
+      <div class="note" style="margin-top:10px">
+        <b>Démasquage :</b> les nuits où l'hôtel a affiché complet sous-estiment la demande réelle.
+        Le modèle reconstruit la demande non contrainte par la méthode du <i>booking curve projection</i>.
+      </div>
+    </div>
+
+    <div class="card" style="grid-column:span 3">
+      <h3>Booking curve — nuit sélectionnée <span id="fcDateLab" class="c-gold"></span></h3>
+      <div class="sub">Réservations cumulées en fonction du nombre de jours avant l'arrivée (DTA)</div>
+      <div class="flexrow" style="margin-bottom:10px">
+        <div class="field nogrow" style="min-width:160px">
+          <label>Nuit analysée</label>
+          <input type="date" id="fcDate">
+        </div>
+        <div class="nogrow"><button class="btn sm ghost" onclick="shiftFcDate(-7)">− 7j</button></div>
+        <div class="nogrow"><button class="btn sm ghost" onclick="shiftFcDate(7)">+ 7j</button></div>
+        <div class="nogrow"><button class="btn sm grey" onclick="pickWorstPace()">⚠ Nuit la plus en retard</button></div>
+      </div>
+      <div id="chCurve"></div>
+      <div class="legend">
+        <span><i style="background:#4da3ff"></i>OTB cette année</span>
+        <span><i style="background:#93a4bf"></i>Courbe de référence N-1</span>
+        <span><i style="background:#7ee0c0"></i>Prévision finale (démasquée)</span>
+        <span><i style="background:#f0b429"></i>Point de gestion actuel</span>
+      </div>
+      <div class="grid g4" style="margin-top:12px" id="curveKpi"></div>
+    </div>
+  </div>
+
+  <div class="grid g2" style="margin-top:12px">
+    <div class="card">
+      <h3>Analyse de pick-up par tranche de DTA</h3>
+      <div class="sub">Nombre de chambres prises sur les 7 / 14 / 30 derniers jours vs. rythme normal</div>
+      <div class="tw" id="tblPickup"></div>
+    </div>
+    <div class="card">
+      <h3>Prévision détaillée à 90 jours</h3>
+      <div class="sub">Demande non contrainte, OTB, prévision, écart au budget</div>
+      <div class="tw" id="tblFcst"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ 3. TARIFICATION ══════════ -->
+<div class="page" id="pg-price">
+  <div class="grid g4">
+    <div class="card">
+      <h3>Moteur de tarification</h3>
+      <div class="sub">Optimisation du revenu net espéré</div>
+      <div class="field">
+        <label>Mode de pilotage</label>
+        <select id="prMode">
+          <option value="auto">Automatique (le RMS publie)</option>
+          <option value="semi" selected>Semi-automatique (validation RM)</option>
+          <option value="manual">Manuel (RM décide)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Objectif d'optimisation</label>
+        <select id="prObj">
+          <option value="rev">Revenu hébergement (RevPAR)</option>
+          <option value="net">Revenu net de distribution (NetRevPAR)</option>
+          <option value="gop">Contribution / GOPPAR</option>
+          <option value="occ">Volume (taux d'occupation)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Agressivité tarifaire <b id="prAggV">1.00</b></label>
+        <input type="range" id="prAgg" min="0.7" max="1.3" step="0.02" value="1">
+        <div class="tiny">&lt;1 = prix de pénétration · &gt;1 = prix d'écrémage</div>
+      </div>
+      <div class="field">
+        <label>Garde-fou : variation max J/J <b id="prCapV">15</b> %</label>
+        <input type="range" id="prCap" min="0" max="50" step="5" value="15">
+      </div>
+      <label class="chk"><input type="checkbox" id="prComp" checked> Intégrer le rate shopping concurrent</label>
+      <label class="chk" style="margin-top:5px"><input type="checkbox" id="prElas" checked> Appliquer les élasticités-prix par segment</label>
+      <label class="chk" style="margin-top:5px"><input type="checkbox" id="prDisp" checked> Coût de déplacement (displacement des groupes)</label>
+      <div class="hr"></div>
+      <button class="btn" style="width:100%" onclick="publishAll()">✓ Publier toutes les recommandations</button>
+      <button class="btn grey sm" style="width:100%;margin-top:6px" onclick="resetOverrides()">Annuler mes surcharges manuelles</button>
+      <div class="tiny center" style="margin-top:6px" id="ovCount"></div>
+    </div>
+
+    <div class="card" style="grid-column:span 3">
+      <h3>Calendrier tarifaire — BAR recommandé <span class="tiny" id="calMonthLab"></span></h3>
+      <div class="sub">Cliquez une nuit pour ouvrir le détail et surcharger le prix</div>
+      <div class="flexrow" style="margin-bottom:10px">
+        <div class="nogrow"><button class="btn sm grey" onclick="calShift(-1)">‹ Mois précédent</button></div>
+        <div class="nogrow"><button class="btn sm grey" onclick="calShift(1)">Mois suivant ›</button></div>
+        <div class="field nogrow" style="min-width:180px">
+          <label>Affichage des cellules</label>
+          <select id="calView">
+            <option value="bar">BAR recommandé</option>
+            <option value="otb">Occupation OTB</option>
+            <option value="fcst">Prévision d'occupation</option>
+            <option value="revpar">RevPAR prévisionnel</option>
+            <option value="bid">Bid price (valeur marginale)</option>
+          </select>
+        </div>
+      </div>
+      <div class="cal" id="calendar"></div>
+      <div class="legend" style="margin-top:9px">
+        <span><i style="background:#1d3b2c"></i>Demande faible</span>
+        <span><i style="background:#25452e"></i>Modérée</span>
+        <span><i style="background:#3d4326"></i>Soutenue</span>
+        <span><i style="background:#4a3823"></i>Forte</span>
+        <span><i style="background:#4d2a26"></i>Très forte / compression</span>
+        <span><i style="background:#b088f9"></i>Événement local</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid g3" style="margin-top:12px">
+    <div class="card">
+      <h3>Détail de la nuit <span id="detDate" class="c-gold"></span></h3>
+      <div class="sub">Décision tarifaire et justification du moteur</div>
+      <div id="detBox"></div>
+    </div>
+    <div class="card">
+      <h3>Courbe revenu / prix — arbitrage volume-prix</h3>
+      <div class="sub">Revenu net espéré pour chaque niveau de l'échelle BAR</div>
+      <div id="chElast"></div>
+      <div class="legend">
+        <span><i style="background:#4da3ff"></i>Revenu net espéré</span>
+        <span><i style="background:#7ee0c0"></i>Chambres vendues</span>
+        <span><i style="background:#f0b429"></i>Optimum</span>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Grille tarifaire par type de chambre</h3>
+      <div class="sub">Différentiels appliqués au BAR de la nuit sélectionnée</div>
+      <div id="tblRoomRates"></div>
+      <div class="hr"></div>
+      <h3 style="margin-bottom:4px">Plans tarifaires dérivés</h3>
+      <div id="tblPlans"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ 4. INVENTAIRE ══════════ -->
+<div class="page" id="pg-inv">
+  <div class="grid g4">
+    <div class="card">
+      <h3>Contrôles d'inventaire</h3>
+      <div class="sub">Paramètres de nesting et de surréservation</div>
+      <div class="field">
+        <label>Méthode d'allocation</label>
+        <select id="ivMethod">
+          <option value="emsrb" selected>EMSR-b (nesting imbriqué)</option>
+          <option value="emsra">EMSR-a</option>
+          <option value="bid">Bid price (contrôle continu)</option>
+          <option value="none">Aucune (vente au fil de l'eau)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Taux de no-show observé <b id="ivNsV">4.5</b> %</label>
+        <input type="range" id="ivNs" min="0" max="12" step="0.5" value="4.5">
+      </div>
+      <div class="field">
+        <label>Taux d'annulation tardive <b id="ivCxV">8</b> %</label>
+        <input type="range" id="ivCx" min="0" max="25" step="1" value="8">
+      </div>
+      <div class="field">
+        <label>Coût d'un délogement (€) </label>
+        <input type="number" id="ivWalk" value="210" step="10">
+        <div class="tiny">Relogement + transport + geste commercial + perte d'image</div>
+      </div>
+      <label class="chk"><input type="checkbox" id="ivOb" checked> Activer la surréservation optimisée</label>
+      <label class="chk" style="margin-top:5px"><input type="checkbox" id="ivLos" checked> Activer les restrictions de durée (MinLOS)</label>
+      <label class="chk" style="margin-top:5px"><input type="checkbox" id="ivCta" checked> Activer CTA / CTD sur nuits de compression</label>
+      <div class="note w" style="margin-top:10px">
+        <b>Règle du coût marginal :</b> on surréserve tant que le coût espéré d'un délogement
+        reste inférieur à la marge perdue sur une chambre vide.
+      </div>
+    </div>
+
+    <div class="card" style="grid-column:span 3">
+      <h3>Allocation EMSR-b par niveau tarifaire — nuit <span id="ivDateLab" class="c-gold"></span></h3>
+      <div class="sub">Niveaux de protection et limites de réservation imbriquées</div>
+      <div id="tblEmsr"></div>
+      <div class="grid g4" style="margin-top:12px" id="ivKpi"></div>
+    </div>
+  </div>
+
+  <div class="grid g2" style="margin-top:12px">
+    <div class="card">
+      <h3>Tableau de bord des restrictions — 45 prochaines nuits</h3>
+      <div class="sub">Statut de vente par canal et restrictions actives</div>
+      <div class="tw" id="tblRestr"></div>
+    </div>
+    <div class="card">
+      <h3>Optimisation de la surréservation</h3>
+      <div class="sub">Coût espéré total en fonction du niveau de surréservation autorisé</div>
+      <div id="chOb"></div>
+      <div class="legend">
+        <span><i style="background:#ff6b6b"></i>Coût des délogements</span>
+        <span><i style="background:#93a4bf"></i>Manque à gagner (chambres vides)</span>
+        <span><i style="background:#7ee0c0"></i>Coût total</span>
+        <span><i style="background:#f0b429"></i>Optimum</span>
+      </div>
+      <div id="obReco"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:12px">
+    <h3>Évaluation d'une demande de groupe / séminaire</h3>
+    <div class="sub">Analyse de déplacement : le groupe crée-t-il plus de valeur que la clientèle individuelle évincée ?</div>
+    <div class="flexrow" style="margin-bottom:12px">
+      <div class="field"><label>Date d'arrivée</label><input type="date" id="grpDate"></div>
+      <div class="field"><label>Nombre de nuits</label><input type="number" id="grpNights" value="2" min="1" max="7"></div>
+      <div class="field"><label>Chambres/nuit</label><input type="number" id="grpRooms" value="22" min="1" max="68"></div>
+      <div class="field"><label>Prix proposé (€ TTC)</label><input type="number" id="grpRate" value="92" step="1"></div>
+      <div class="field"><label>Dépense annexe /pers/nuit (€)</label><input type="number" id="grpAnc" value="34" step="1"></div>
+      <div class="field nogrow"><button class="btn" onclick="evalGroup()">Analyser</button></div>
+    </div>
+    <div id="grpRes"></div>
+  </div>
+</div>
+
+<!-- ══════════ 5. SEGMENTS & CANAUX ══════════ -->
+<div class="page" id="pg-seg">
+  <div class="grid g2">
+    <div class="card">
+      <h3>Mix de segments — 30 prochains jours</h3>
+      <div class="sub">Contribution au chiffre d'affaires et rentabilité nette par segment</div>
+      <div class="tw" id="tblSeg"></div>
+    </div>
+    <div class="card">
+      <h3>Performance par canal de distribution</h3>
+      <div class="sub">Du prix affiché au revenu net encaissé</div>
+      <div class="tw" id="tblChan"></div>
+    </div>
+  </div>
+
+  <div class="grid g3" style="margin-top:12px">
+    <div class="card">
+      <h3>Coût d'acquisition client par canal</h3>
+      <div class="sub">Commission + frais techniques + marketing, en % du prix affiché</div>
+      <div id="chCac"></div>
+    </div>
+    <div class="card">
+      <h3>Simulateur de bascule OTA → Direct</h3>
+      <div class="sub">Impact d'un transfert de volume vers la vente directe</div>
+      <div class="field">
+        <label>Part du volume OTA basculée en direct : <b id="sgShiftV">10</b> %</label>
+        <input type="range" id="sgShift" min="0" max="60" step="5" value="10">
+      </div>
+      <div class="field">
+        <label>Remise consentie au client direct : <b id="sgDiscV">5</b> %</label>
+        <input type="range" id="sgDisc" min="0" max="25" step="1" value="5">
+      </div>
+      <div class="field">
+        <label>Surcoût marketing direct (€ / réservation)</label>
+        <input type="number" id="sgMkt" value="7" step="1">
+      </div>
+      <div id="sgRes"></div>
+    </div>
+    <div class="card">
+      <h3>Contribution totale par client (TRevPAR)</h3>
+      <div class="sub">Hébergement + F&amp;B + séminaire + parking + spa</div>
+      <div id="tblAnc"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ 6. CONCURRENCE ══════════ -->
+<div class="page" id="pg-comp">
+  <div class="grid g4">
+    <div class="card">
+      <h3>Competitive set</h3>
+      <div class="sub">5 établissements 3★ — centre-ville d'Angers</div>
+      <div id="compsetList"></div>
+      <div class="hr"></div>
+      <div class="field">
+        <label>Positionnement cible vs. compset : <b id="cpPosV">+3</b> %</label>
+        <input type="range" id="cpPos" min="-20" max="25" step="1" value="3">
+      </div>
+      <div class="note">
+        Un positionnement supérieur au compset n'est soutenable que si l'hôtel dispose
+        d'un avantage produit ou de réputation mesurable (note client, localisation, services).
+      </div>
+    </div>
+    <div class="card" style="grid-column:span 3">
+      <h3>Rate shopping — comparaison des tarifs affichés sur 30 nuits</h3>
+      <div class="sub">Prix chambre double, arrivée le soir, tarif flexible, taxes incluses</div>
+      <div id="chComp"></div>
+      <div class="legend" id="compLegend"></div>
+    </div>
+  </div>
+
+  <div class="grid g2" style="margin-top:12px">
+    <div class="card">
+      <h3>Indices de performance concurrentielle (STR-like)</h3>
+      <div class="sub">MPI / ARI / RGI — base 100 = juste part de marché</div>
+      <div class="tw" id="tblIdx"></div>
+      <div class="note" style="margin-top:8px">
+        <b>MPI</b> = TO hôtel / TO compset × 100 · <b>ARI</b> = ADR hôtel / ADR compset × 100 ·
+        <b>RGI</b> = RevPAR hôtel / RevPAR compset × 100 = MPI × ARI / 100
+      </div>
+    </div>
+    <div class="card">
+      <h3>Matrice de positionnement</h3>
+      <div class="sub">Chaque point = un hôtel du marché (taille = nombre de chambres)</div>
+      <div id="chScatter"></div>
+      <div class="legend">
+        <span><i style="background:#f0b429"></i>Le Quai d'Anjou</span>
+        <span><i style="background:#93a4bf"></i>Compset</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ 7. JEU DE SIMULATION ══════════ -->
+<div class="page" id="pg-game">
+  <div class="grid g4">
+    <div class="card">
+      <h3>Partie en cours</h3>
+      <div class="sub">Vous pilotez le revenue management sur un horizon de réservation</div>
+      <div id="gameState"></div>
+      <div class="stepbar" id="gameSteps"></div>
+      <div class="hr"></div>
+      <div class="field">
+        <label>Durée de la partie</label>
+        <select id="gmTurns">
+          <option value="10">10 tours (séance de 1h)</option>
+          <option value="20" selected>20 tours (séance de 2h)</option>
+          <option value="30">30 tours (module complet)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Niveau de difficulté</label>
+        <select id="gmDiff">
+          <option value="0.7">Découverte — demande stable</option>
+          <option value="1" selected>Standard — volatilité réaliste</option>
+          <option value="1.6">Expert — chocs de demande</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Nom de l'équipe</label>
+        <input type="text" id="gmTeam" placeholder="Équipe 1" value="Équipe 1">
+      </div>
+      <button class="btn" style="width:100%" onclick="gameStart()">▶ Nouvelle partie</button>
+      <button class="btn warn" style="width:100%;margin-top:6px" onclick="gameTurn()" id="btnTurn" disabled>⏭ Valider et passer au tour suivant</button>
+      <button class="btn grey sm" style="width:100%;margin-top:6px" onclick="gameAuto()" id="btnAuto" disabled>⏩ Terminer en pilote automatique</button>
+      <div class="hr"></div>
+      <div class="note">
+        <b>Règle du jeu.</b> À chaque tour, une journée de commercialisation s'écoule.
+        Vous fixez le BAR et les restrictions pour les nuits à venir, puis la demande se réalise
+        de façon aléatoire. Objectif : maximiser le RevPAR cumulé — et battre le pilote automatique
+        du RMS.
+      </div>
+    </div>
+
+    <div class="card" style="grid-column:span 3">
+      <h3>Console de décision — nuits ouvertes à la vente</h3>
+      <div class="sub">Ajustez le BAR (€) et les restrictions pour chaque nuit de l'horizon</div>
+      <div class="tw" id="gameGrid" style="max-height:420px"></div>
+      <div class="flexrow" style="margin-top:10px">
+        <div class="nogrow"><button class="btn sm ghost" onclick="gameBulk(1.05)">Tout +5 %</button></div>
+        <div class="nogrow"><button class="btn sm ghost" onclick="gameBulk(0.95)">Tout −5 %</button></div>
+        <div class="nogrow"><button class="btn sm grey" onclick="gameCopyRms()">Copier la reco du RMS</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid g3" style="margin-top:12px">
+    <div class="card">
+      <h3>Revenu cumulé — vous vs. pilote automatique</h3>
+      <div class="sub">Écart de performance tour après tour</div>
+      <div id="chGame"></div>
+      <div class="legend">
+        <span><i style="background:#4da3ff"></i>Votre revenu cumulé</span>
+        <span><i style="background:#7ee0c0"></i>Pilote automatique RMS</span>
+        <span><i style="background:#93a4bf"></i>Stratégie prix fixe</span>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Journal de bord</h3>
+      <div class="sub">Événements de marché et résultats de chaque tour</div>
+      <div class="tw" id="gameLog" style="max-height:300px"></div>
+    </div>
+    <div class="card">
+      <h3>Tableau de résultats</h3>
+      <div class="sub">Indicateurs de fin de partie</div>
+      <div id="gameScore"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ 8. PARAMÈTRES ══════════ -->
+<div class="page" id="pg-set">
+  <div class="grid g3">
+    <div class="card">
+      <h3>Fiche établissement</h3>
+      <div class="sub">Capacité et structure de coûts</div>
+      <div id="tblRoomTypes"></div>
+      <div class="hr"></div>
+      <div class="field"><label>Coût variable par chambre occupée (€)</label><input type="number" id="stVar" value="19" step="1"></div>
+      <div class="field"><label>Charges fixes journalières (€)</label><input type="number" id="stFix" value="3250" step="50"></div>
+      <div class="field"><label>Taux de TVA hébergement (%)</label><input type="number" id="stTva" value="10" step="0.5"></div>
+      <div class="field"><label>Taxe de séjour (€/pers/nuit)</label><input type="number" id="stTax" value="1.10" step="0.05"></div>
+      <div class="field"><label>Occupation double moyenne (pers/chambre)</label><input type="number" id="stOcc" value="1.42" step="0.01"></div>
+    </div>
+    <div class="card">
+      <h3>Échelle tarifaire (rate ladder)</h3>
+      <div class="sub">Niveaux BAR publiés sur l'ensemble des canaux</div>
+      <div id="tblLadder"></div>
+      <div class="note" style="margin-top:8px">
+        Une échelle discrète (et non un prix continu) facilite la lisibilité pour le client,
+        la cohérence multicanale et le contrôle par le revenue manager.
+      </div>
+    </div>
+    <div class="card">
+      <h3>Paramètres des segments</h3>
+      <div class="sub">Élasticité-prix, délai de réservation, durée de séjour</div>
+      <div id="tblSegParam"></div>
+      <div class="note" style="margin-top:8px">
+        <b>Élasticité (ε)</b> : variation en % de la demande pour +1 % de prix.
+        ε &gt; 1 = demande élastique (loisir, OTA) · ε &lt; 1 = demande rigide (corporate, walk-in).
+      </div>
+    </div>
+  </div>
+
+  <div class="grid g2" style="margin-top:12px">
+    <div class="card">
+      <h3>Saisonnalité annuelle — marché angevin</h3>
+      <div class="sub">Coefficient multiplicateur de demande par mois (base 1,00)</div>
+      <div id="chSeason"></div>
+      <div id="tblSeason" style="margin-top:10px"></div>
+    </div>
+    <div class="card">
+      <h3>Calendrier événementiel local</h3>
+      <div class="sub">Événements générateurs de demande sur le bassin angevin</div>
+      <div class="tw" id="tblEvents" style="max-height:330px"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:12px">
+    <h3>Export &amp; sauvegarde</h3>
+    <div class="sub">Récupérez vos décisions et résultats pour analyse ou évaluation</div>
+    <div class="flexrow">
+      <div class="nogrow"><button class="btn" onclick="exportCsv('forecast')">⭳ Prévision 90 jours (CSV)</button></div>
+      <div class="nogrow"><button class="btn" onclick="exportCsv('pricing')">⭳ Décisions tarifaires (CSV)</button></div>
+      <div class="nogrow"><button class="btn" onclick="exportCsv('segments')">⭳ Mix segments (CSV)</button></div>
+      <div class="nogrow"><button class="btn warn" onclick="exportCsv('game')">⭳ Résultats de la partie (CSV)</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ 9. GUIDE ══════════ -->
+<div class="page" id="pg-help">
+  <div class="grid g2">
+    <div class="card">
+      <h3>Prise en main en 6 étapes</h3>
+      <div class="sub">Parcours conseillé pour une première séance</div>
+      <div id="helpSteps"></div>
+    </div>
+    <div class="card">
+      <h3>Lexique et formules</h3>
+      <div class="sub">Les indicateurs mobilisés par le simulateur</div>
+      <div id="helpGloss"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:12px">
+    <h3>Le modèle sous-jacent</h3>
+    <div class="sub">Ce que le simulateur calcule réellement — à des fins pédagogiques</div>
+    <div id="helpModel"></div>
+  </div>
+</div>
+
+<div class="footer">
+  AnjouRMS — Simulateur pédagogique de Revenue Management hôtelier · Hôtel Le Quai d'Anjou ★★★ (établissement fictif, Angers)<br>
+  Conçu pour le cours de Revenue Management — Master 1 · Les données sont générées par simulation et ne correspondent à aucun établissement réel.
+</div>
+
+<div class="toast" id="toast"></div>
+<script>
+/* ═══════════════════════════════════════════════════════════════════════
+   AnjouRMS — Moteur de simulation Revenue Management
+   Hôtel Le Quai d'Anjou ★★★ — Angers (établissement fictif)
+   Bloc 1/4 : configuration, utilitaires, moteur de demande et de prix
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* ---------- 1. Générateur pseudo-aléatoire déterministe ---------- */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);
+  t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function hashNoise(seed,key){let h=2166136261^seed;const s=String(key);
+  for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}
+  return mulberry32(h>>>0)()}
+function gauss(seed,key){const u1=Math.max(1e-9,hashNoise(seed,key+'a')),u2=hashNoise(seed,key+'b');
+  return Math.sqrt(-2*Math.log(u1))*Math.cos(2*Math.PI*u2)}
+
+/* ---------- 2. Statistiques ---------- */
+const SQ2PI=Math.sqrt(2*Math.PI);
+function pdfN(z){return Math.exp(-z*z/2)/SQ2PI}
+function cdfN(z){ // Zelen & Severo
+  const t=1/(1+0.2316419*Math.abs(z));
+  const d=pdfN(z)*t*(0.319381530+t*(-0.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));
+  return z>=0?1-d:d}
+function invN(p){ // Acklam
+  if(p<=0)return -8; if(p>=1)return 8;
+  const a=[-39.69683028665376,220.9460984245205,-275.9285104469687,138.3577518672690,-30.66479806614716,2.506628277459239];
+  const b=[-54.47609879822406,161.5858368580409,-155.6989798598866,66.80131188771972,-13.28068155288572];
+  const c=[-0.007784894002430293,-0.3223964580411365,-2.400758277161838,-2.549732539343734,4.374664141464968,2.938163982698783];
+  const d=[0.007784695709041462,0.3224671290700398,2.445134137142996,3.754408661907416];
+  const pl=0.02425;let q,r;
+  if(p<pl){q=Math.sqrt(-2*Math.log(p));
+    return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)}
+  if(p>1-pl){q=Math.sqrt(-2*Math.log(1-p));
+    return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)}
+  q=p-0.5;r=q*q;
+  return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1)}
+/* Fonction de perte normale : E[max(0, X - k)] avec X ~ N(mu,sigma) */
+function lossUp(mu,sd,k){if(sd<=0)return Math.max(0,mu-k);const z=(k-mu)/sd;return sd*(pdfN(z)-z*(1-cdfN(z)))}
+function lossDn(mu,sd,k){if(sd<=0)return Math.max(0,k-mu);const z=(k-mu)/sd;return sd*(pdfN(z)+z*cdfN(z))}
+/* Tirage de Poisson par inversion : à partir d'un même nombre aléatoire u,
+   les trois stratégies du jeu affrontent le même aléa de marché
+   (technique des « nombres aléatoires communs »), ce qui rend la comparaison
+   des politiques tarifaires équitable. */
+function poissonU(u,lam){
+  if(lam<=0)return 0;
+  u=Math.min(0.99999,Math.max(0.00001,u));
+  if(lam>30)return Math.max(0,Math.round(lam+Math.sqrt(lam)*invN(u)));
+  let p=Math.exp(-lam),c=p,k=0;
+  while(u>c&&k<400){k++;p*=lam/k;c+=p}
+  return k;
+}
+
+/* ---------- 3. Dates ---------- */
+const MS=86400000;
+const JOURS=['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'];
+const JOURSL=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
+const MOIS=['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+const MOISC=['Jan','Fév','Mar','Avr','Mai','Juin','Juil','Août','Sep','Oct','Nov','Déc'];
+function D(s){const p=String(s).split('-');return new Date(Date.UTC(+p[0],+p[1]-1,+p[2]))}
+function iso(d){return d.toISOString().slice(0,10)}
+function addD(d,n){return new Date(d.getTime()+n*MS)}
+function diffD(a,b){return Math.round((D(a)-D(b))/MS)}
+function dow(s){return D(s).getUTCDay()}
+function fmtD(s){const d=D(s);return JOURS[d.getUTCDay()]+' '+String(d.getUTCDate()).padStart(2,'0')+' '+MOISC[d.getUTCMonth()]}
+function fmtDL(s){const d=D(s);return JOURSL[d.getUTCDay()]+' '+d.getUTCDate()+' '+MOIS[d.getUTCMonth()].toLowerCase()+' '+d.getUTCFullYear()}
+function isWE(s){const w=dow(s);return w===5||w===6}
+
+/* ---------- 4. Formatage ---------- */
+const nf=(v,d=0)=>isFinite(v)?v.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
+const eur=(v,d=0)=>nf(v,d)+' €';
+const pc=(v,d=1)=>nf(v,d)+' %';
+const sig=v=>(v>0?'+':'')+nf(v,1);
+function cls(v,inv){if(Math.abs(v)<0.4)return'flat';return (inv? v<0 : v>0)?'up':'down'}
+
+/* ═══════════════ 5. CONFIGURATION DE L'ÉTABLISSEMENT ═══════════════ */
+const CFG={
+  nom:"Hôtel Le Quai d'Anjou",
+  ville:"Angers",
+  types:[
+    {code:'STD',nom:'Chambre Standard (2 pers.)',n:36,mult:1.00,pax:1.35},
+    {code:'SUP',nom:'Chambre Supérieure (2 pers.)',n:22,mult:1.16,pax:1.45},
+    {code:'FAM',nom:'Chambre Familiale (4 pers.)',n:6,mult:1.42,pax:2.60},
+    {code:'JRS',nom:'Junior Suite',n:4,mult:1.68,pax:1.70}
+  ],
+  varCost:19, fixCost:3250, tva:10, taxeSejour:1.10, paxMoy:1.42,
+  ladder:[79,89,99,109,119,129,139,149,159,169,185,199,219,239],
+  /* Segments : ε élasticité-prix · tau = constante de temps du pick-up (jours)
+     comm = coût de distribution · anc = dépense annexe €/chambre/nuit */
+  seg:[
+    {c:'DIR', nom:'Individuel direct',        col:'#3ddc97', eps:1.45, rate:1.00, tau:14, comm:0.030, anc:14, los:1.5, fixe:false},
+    {c:'OTA', nom:'Individuel OTA',           col:'#4da3ff', eps:2.15, rate:0.98, tau:19, comm:0.180, anc:10, los:1.4, fixe:false},
+    {c:'COR', nom:'Corporate négocié',        col:'#f0b429', eps:0.35, rate:0.88, tau:6,  comm:0.055, anc:17, los:1.8, fixe:true },
+    {c:'MIC', nom:'Séminaires & groupes',     col:'#b088f9', eps:0.75, rate:0.78, tau:62, comm:0.060, anc:52, los:1.9, fixe:true },
+    {c:'PKG', nom:'Loisir promo / non annul.',col:'#7ee0c0', eps:2.60, rate:0.84, tau:38, comm:0.130, anc:11, los:2.1, fixe:false},
+    {c:'WLK', nom:'Passage & dernière minute',col:'#ff9f43', eps:0.85, rate:1.06, tau:1.2,comm:0.000, anc:15, los:1.1, fixe:false}
+  ],
+  /* Coefficients de saisonnalité — marché hôtelier angevin */
+  saison:[0.63,0.74,0.93,1.05,1.11,1.19,0.93,0.70,1.22,1.16,0.96,0.71],
+  saisonPrix:[0.88,0.92,0.99,1.04,1.07,1.10,0.99,0.88,1.12,1.09,1.00,0.90],
+  /* Coefficients jour de semaine — hôtel de centre-ville à dominante affaires */
+  jour:[0.56,1.06,1.19,1.17,1.03,0.79,0.88],
+  /* Mix de segments : semaine (Lun-Jeu) / week-end (Ven-Dim) */
+  mixSem:{DIR:0.17,OTA:0.21,COR:0.34,MIC:0.16,PKG:0.06,WLK:0.06},
+  mixWe: {DIR:0.26,OTA:0.34,COR:0.06,MIC:0.10,PKG:0.19,WLK:0.05},
+  compset:[
+    {nom:"Le Grand Logis ★★★",     ch:74, pos:1.09, note:8.4, col:'#93a4bf'},
+    {nom:"Hôtel Saint-Aubin ★★★",  ch:52, pos:0.94, note:8.1, col:'#7c8ba6'},
+    {nom:"Résidence Maine ★★★",    ch:61, pos:0.88, note:7.8, col:'#6b7d99'},
+    {nom:"Le Cavalier Bleu ★★★",   ch:80, pos:1.03, note:8.6, col:'#a5b4cc'},
+    {nom:"Hôtel des Plantagenêts ★★★",ch:58,pos:0.97,note:8.3, col:'#8496b3'}
+  ],
+  noteHotel:8.5
+};
+CFG.rooms=CFG.types.reduce((s,t)=>s+t.n,0);
+
+/* ---------- Calendrier événementiel (dates 2026, dupliquées ±364 j) ---------- */
+const EV26=[
+  ['2026-01-13',3,'SIVAL — salon international du végétal',1.85,'Parc des Expositions'],
+  ['2026-01-16',9,'Festival Premiers Plans',1.22,'Centre de congrès'],
+  ['2026-02-02',3,'Salon des Vins de Loire',1.70,'Parc des Expositions'],
+  ['2026-02-14',2,'Saint-Valentin — city break',1.28,'Loisir'],
+  ['2026-03-10',3,'Congrès régional de la santé',1.52,'Angers Congrès'],
+  ['2026-04-03',4,'Week-end de Pâques',1.30,'Loisir'],
+  ['2026-05-01',3,'Pont du 1er mai',1.34,'Loisir'],
+  ['2026-05-14',4,"Pont de l'Ascension",1.31,'Loisir'],
+  ['2026-06-05',3,"Festival d'Anjou — ouverture",1.42,'Culture'],
+  ['2026-06-12',3,'24 Heures du Mans — report de demande',1.58,'Événement régional'],
+  ['2026-06-20',2,'Fête de la musique',1.18,'Culture'],
+  ['2026-07-10',3,'Tempo Rives',1.20,'Culture'],
+  ['2026-09-04',3,'Les Accroche-Cœurs',1.62,'Festival des arts de la rue'],
+  ['2026-09-11',3,'Vignes, Vins, Randos',1.36,'Œnotourisme'],
+  ['2026-09-22',3,'Congrès national des collectivités',1.80,'Angers Congrès'],
+  ['2026-10-06',3,'Salon professionnel horticole',1.48,'Parc des Expositions'],
+  ['2026-10-24',2,'Journées du patrimoine industriel',1.20,'Culture'],
+  ['2026-11-17',3,'Colloque universitaire — Université d\'Angers',1.32,'Universitaire'],
+  ['2026-12-11',3,"Soleils d'Hiver — marché de Noël",1.26,'Loisir'],
+  ['2026-12-31',2,'Réveillon de la Saint-Sylvestre',1.45,'Loisir']
+];
+const EVENTS={};
+[-728,-364,0,364,728].forEach(off=>{
+  EV26.forEach(e=>{
+    const st=addD(D(e[0]),off);
+    for(let i=0;i<e[1];i++){
+      const k=iso(addD(st,i));
+      if(!EVENTS[k]||EVENTS[k].lift<e[3])EVENTS[k]={nom:e[2],lift:e[3],cat:e[4],j:i+1,n:e[1]};
+    }
+  });
+});
+/* Matchs à domicile du club de football — samedis soir, effet modéré */
+(function(){for(let y=2024;y<=2028;y++){let d=D(y+'-08-10');
+  while(d.getUTCFullYear()<=y+1&&(d.getUTCMonth()>=7||d.getUTCMonth()<=4)){
+    if(d.getUTCDay()===6&&hashNoise(99,iso(d))>0.55){const k=iso(d);
+      if(!EVENTS[k])EVENTS[k]={nom:'Match à domicile — stade Jean-Bouin',lift:1.14,cat:'Sport',j:1,n:1}}
+    d=addD(d,1)}}})();
+
+/* ---------- Scénarios de marché (conjoncture) ---------- */
+const SCENARIOS={
+  1: {nom:'Base',    dem:1.00, prix:1.00, txt:"Marché stable, conjoncture normale."},
+  7: {nom:'Reprise', dem:1.13, prix:1.06, txt:"Reprise du tourisme d'affaires et retour des congrès : la demande progresse et le marché se tend."},
+  13:{nom:'Tension', dem:0.92, prix:0.96, txt:"Ouverture de deux nouveaux hôtels sur le bassin : pression concurrentielle et érosion des prix."},
+  21:{nom:'Crise',   dem:0.74, prix:0.89, txt:"Choc exogène (contexte économique dégradé, annulation de salons) : effondrement de la demande affaires."},
+  33:{nom:'Examen',  dem:1.04, prix:1.01, txt:"Jeu de données d'évaluation — conjoncture proche de la normale, aléas différents."}
+};
+function SC(){return SCENARIOS[ST.seed]||SCENARIOS[1]}
+
+/* ═══════════════ 6. ÉTAT GLOBAL ═══════════════ */
+const ST={
+  seed:1, biz:iso(new Date()), horizon:120,
+  sel:null, calMonth:null, fcDate:null,
+  override:{}, published:{},
+  game:null
+};
+
+/* ═══════════════ 7. MOTEUR DE DEMANDE ═══════════════ */
+/* Demande non contrainte, indépendante du prix, pour une nuit donnée */
+function demandeBase(dt){
+  const d=D(dt), m=d.getUTCMonth(), w=d.getUTCDay();
+  const ev=EVENTS[dt];
+  const tend=1+0.021*((d-D('2026-01-01'))/(365*MS));            // croissance de marché ~2 %/an
+  const bruit=1+0.155*gauss(ST.seed,dt)+0.05*Math.sin(d/MS/9.3);
+  const lift=ev?ev.lift:1;
+  const evCoef=+ (document.getElementById('fcEv')?.value||1);
+  /* CAL : calibrage du marché — la demande annuelle moyenne représente environ
+     78 % de la capacité, ce qui correspond au niveau d'activité observé
+     pour un 3★ de centre-ville à Angers (compression seulement en pointe). */
+  const CAL=0.79;
+  let dem=CAL*SC().dem*CFG.rooms*CFG.saison[m]*CFG.jour[w]*(1+(lift-1)*evCoef)*tend*Math.max(0.35,bruit);
+  return Math.max(3,dem);
+}
+/* Prix de référence du marché pour la nuit (point d'ancrage de l'élasticité) */
+function prixRef(dt){
+  const d=D(dt), m=d.getUTCMonth(), w=d.getUTCDay(), ev=EVENTS[dt];
+  const wk=[0.94,1.02,1.05,1.05,1.00,0.96,1.00][w];
+  const lift=ev?1+(ev.lift-1)*0.55:1;
+  return 104*SC().prix*CFG.saisonPrix[m]*wk*lift;
+}
+/* Fonction de réponse de la demande au prix — forme d'attraction bornée.
+   g(1) = 1 (prix de référence) · g(0) → 2 (au plus le double de la demande)
+   · g(∞) → 0. L'élasticité locale au prix de référence vaut exactement −ε,
+   mais la saturation à bas prix évite l'aberration du modèle iso-élastique
+   pur (demande infinie quand le prix tend vers zéro). */
+function reponsePrix(p,pref,eps){
+  const r=Math.max(0.30,Math.min(3.0,p/pref));
+  return 2/(1+Math.pow(r,2*eps));
+}
+/* Répartition de la demande entre segments */
+function mixSeg(dt){
+  const base=isWE(dt)?CFG.mixWe:CFG.mixSem, ev=EVENTS[dt], o={};
+  let tot=0;
+  CFG.seg.forEach(s=>{
+    let v=base[s.c];
+    if(ev){ // un événement gonfle le loisir/MICE et non le corporate
+      if(s.c==='MIC')v*=1+(ev.lift-1)*1.4;
+      else if(s.c==='OTA'||s.c==='DIR')v*=1+(ev.lift-1)*0.9;
+      else if(s.c==='COR')v*=0.85;
+    }
+    v*=0.9+0.2*hashNoise(ST.seed,dt+s.c);
+    o[s.c]=v;tot+=v;
+  });
+  CFG.seg.forEach(s=>o[s.c]/=tot);
+  return o;
+}
+/* Fraction du pick-up déjà réalisée à J-dta */
+function pickup(dta,tau){if(dta<=0)return 1;return Math.exp(-dta/tau)}
+
+/* Cœur du calcul : état complet d'une nuit */
+function nuit(dt){
+  const dta=Math.max(0,diffD(dt,ST.biz));
+  const dem=demandeBase(dt), mix=mixSeg(dt), pref=prixRef(dt);
+  const ev=EVENTS[dt]||null;
+  const segs=CFG.seg.map(s=>{
+    const D0=dem*mix[s.c];
+    const f=pickup(dta,s.tau)*(0.88+0.24*hashNoise(ST.seed,dt+s.c+'p'));
+    const otb=Math.min(D0,D0*Math.min(1,f));
+    return {...s,D0,otb,rest:Math.max(0,D0-otb)};
+  });
+  let otb=segs.reduce((a,s)=>a+s.otb,0);
+  const capa=CFG.rooms;
+  otb=Math.min(otb,capa*0.995);
+  // Ré-échelonnage si écrêtage
+  const k=otb/Math.max(0.01,segs.reduce((a,s)=>a+s.otb,0));
+  segs.forEach(s=>s.otb*=k);
+  const demTot=segs.reduce((a,s)=>a+s.D0,0);
+  return {dt,dta,ev,capa,pref,segs,otb,demTot,
+          restTot:segs.reduce((a,s)=>a+s.rest,0),
+          jour:dow(dt),we:isWE(dt)};
+}
+
+/* ═══════════════ 8. MOTEUR DE PRIX ═══════════════ */
+/* Revenu net espéré si l'on publie le BAR "p" pour la nuit n */
+function evalPrix(n,p,opt){
+  opt=opt||{};
+  const elas=opt.elas!==undefined?opt.elas:(document.getElementById('prElas')?.checked!==false);
+  const obj=opt.obj||document.getElementById('prObj')?.value||'net';
+  const capa=n.capa*(1+(opt.ob||0));
+  let restCap=Math.max(0,capa-n.otb);
+  // Demande résiduelle par segment, sensible au prix
+  const lignes=n.segs.map(s=>{
+    let q=s.rest;
+    if(elas&&!s.fixe)q*=reponsePrix(p,n.pref,s.eps);
+    const tarif=s.fixe&&s.c==='COR'?Math.min(p*s.rate,112):p*s.rate;
+    const net=tarif*(1-s.comm);
+    return {s,q:Math.max(0,q),tarif,net,anc:s.anc};
+  }).sort((a,b)=>(b.net+b.anc*0.55)-(a.net+a.anc*0.55));
+  // Acceptation par ordre de valeur décroissante (résultat du nesting)
+  let vend=0,ca=0,caNet=0,anc=0;
+  lignes.forEach(L=>{
+    const take=Math.min(L.q,restCap);
+    L.take=take;restCap-=take;vend+=take;
+    ca+=take*L.tarif;caNet+=take*L.net;anc+=take*L.anc;
+  });
+  const otbAdr=n.pref*0.97;
+  const caOtb=n.otb*otbAdr, caOtbNet=n.otb*otbAdr*0.915;
+  const occ=n.otb+vend;
+  const rev=caOtb+ca, revNet=caOtbNet+caNet;
+  const contrib=revNet+anc*0.62-occ*CFG.varCost;
+  let score;
+  if(obj==='rev')score=rev; else if(obj==='occ')score=occ*1000+rev*0.001;
+  else if(obj==='gop')score=contrib; else score=revNet;
+  return {p,vend,occ:Math.min(occ,capa),rev,revNet,contrib,anc,lignes,
+          adr:occ>0?rev/occ:0,revpar:rev/n.capa,to:Math.min(1,occ/n.capa),score};
+}
+/* Recherche de l'optimum sur l'échelle tarifaire */
+function optimiser(n,opt){
+  opt=opt||{};
+  const agg=+(document.getElementById('prAgg')?.value||1);
+  const useComp=document.getElementById('prComp')?.checked!==false;
+  let best=null;
+  const res=CFG.ladder.map(p=>{
+    const e=evalPrix(n,p,opt);
+    if(useComp){ // pénalité si l'on s'écarte trop du marché
+      const cp=prixCompset(n.dt), ecart=(p-cp)/cp;
+      e.score*=1-Math.max(0,Math.abs(ecart)-0.16)*0.55;
+    }
+    if(!best||e.score>best.score)best=e;
+    return e;
+  });
+  // Agressivité : décale d'un ou deux crans sur l'échelle
+  let i=CFG.ladder.indexOf(best.p);
+  const shift=Math.round((agg-1)*7);
+  i=Math.max(0,Math.min(CFG.ladder.length-1,i+shift));
+  const reco=res[i];
+  return {reco,res,brut:best};
+}
+/* Prix moyen affiché par le competitive set */
+function prixCompset(dt){
+  const n0=prixRef(dt);
+  let s=0;CFG.compset.forEach((c,i)=>{s+=n0*c.pos*(0.94+0.12*hashNoise(ST.seed+i*17,dt+'c'))});
+  return s/CFG.compset.length;
+}
+function prixConcurrent(i,dt){
+  const c=CFG.compset[i];
+  return prixRef(dt)*c.pos*(0.94+0.12*hashNoise(ST.seed+i*17,dt+'c'));
+}
+
+/* ═══════════════ 9. EMSR-b ═══════════════ */
+/* Classes tarifaires ordonnées par tarif net décroissant pour une nuit */
+function classes(n,bar){
+  return n.segs.map(s=>{
+    const tarif=s.fixe&&s.c==='COR'?Math.min(bar*s.rate,112):bar*s.rate;
+    const net=tarif*(1-s.comm)+s.anc*0.55;
+    const mu=s.D0, sd=Math.max(1.1,mu*(s.fixe?0.22:0.36));
+    return {c:s.c,nom:s.nom,col:s.col,tarif,net,mu,sd};
+  }).sort((a,b)=>b.net-a.net);
+}
+function emsrb(n,bar,capa){
+  const cl=classes(n,bar);
+  let cumMu=0,cumVar=0,cumRev=0;
+  const out=[];
+  for(let j=0;j<cl.length;j++){
+    cumMu+=cl[j].mu;cumVar+=cl[j].sd*cl[j].sd;cumRev+=cl[j].mu*cl[j].net;
+    const fbar=cumRev/Math.max(0.01,cumMu);
+    let prot=0;
+    if(j<cl.length-1){
+      const ratio=Math.min(0.999,Math.max(0.001,cl[j+1].net/fbar));
+      prot=cumMu+invN(1-ratio)*Math.sqrt(cumVar);
+      prot=Math.max(0,Math.min(capa,prot));
+    }else prot=capa;
+    out.push({...cl[j],protCum:prot,fbar,
+      limite:j<cl.length-1?Math.max(0,capa-prot):capa});
+  }
+  // Limite de réservation de la classe j = capacité − protection cumulée des classes supérieures
+  const res=out.map((o,j)=>({...o,bl:j===0?capa:Math.max(0,capa-out[j-1].protCum)}));
+  return res;
+}
+/* Bid price : valeur marginale de la dernière chambre disponible */
+function bidPrice(n,bar,dispo){
+  const cl=classes(n,bar);let cumMu=0,cumVar=0,bp=0;
+  cl.forEach(c=>{cumMu+=c.mu;cumVar+=c.sd*c.sd;
+    const sd=Math.sqrt(cumVar);
+    const prob=1-cdfN((dispo-cumMu)/Math.max(0.01,sd));
+    bp=Math.max(bp,c.net*prob)});
+  return bp;
+}
+</script>
+<script>
+/* ═══════════════════════════════════════════════════════════════════════
+   Bloc 2/4 : graphiques SVG, navigation, tableau de bord, prévision
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* ---------- Graphiques SVG légers (aucune dépendance externe) ---------- */
+function chart(id,cfg){
+  const el=typeof id==='string'?document.getElementById(id):id; if(!el)return;
+  const W=cfg.w||880, H=cfg.h||250, ML=cfg.ml||48, MR=cfg.mr||14, MT=14, MB=cfg.mb||26;
+  const iw=W-ML-MR, ih=H-MT-MB, S=cfg.series||[], L=cfg.labels||[];
+  let mn=cfg.min, mx=cfg.max;
+  if(mx===undefined){mx=-Infinity;S.forEach(s=>s.data.forEach(v=>{if(isFinite(v)&&v>mx)mx=v}))}
+  if(mn===undefined){mn=Infinity;S.forEach(s=>s.data.forEach(v=>{if(isFinite(v)&&v<mn)mn=v}));
+    mn=cfg.zero===false?mn*0.92:Math.min(0,mn)}
+  if(!isFinite(mx)||mx===mn)mx=mn+1;
+  const N=L.length||Math.max(...S.map(s=>s.data.length));
+  const X=i=>ML+(N<=1?iw/2:i*iw/(N-1));
+  const Xb=i=>ML+(i+0.5)*iw/N;
+  const Y=v=>MT+ih-(Math.max(mn,Math.min(mx,v))-mn)/(mx-mn)*ih;
+  let g='';
+  // grille
+  const ticks=cfg.ticks||4;
+  for(let t=0;t<=ticks;t++){const v=mn+(mx-mn)*t/ticks,y=Y(v);
+    g+=`<line x1="${ML}" y1="${y}" x2="${W-MR}" y2="${y}" stroke="#2c3b55" stroke-width="1" ${t?'stroke-dasharray="2 4"':''}/>`;
+    g+=`<text x="${ML-6}" y="${y+3.5}" fill="#6b7d99" font-size="9.5" text-anchor="end">${cfg.yFmt?cfg.yFmt(v):nf(v)}</text>`}
+  // séries
+  S.forEach(s=>{
+    const bw=iw/N*0.72/Math.max(1,S.filter(x=>x.type==='bar').length);
+    if(s.type==='bar'){
+      const bi=S.filter(x=>x.type==='bar').indexOf(s),nb=S.filter(x=>x.type==='bar').length;
+      s.data.forEach((v,i)=>{if(!isFinite(v))return;const y=Y(v),y0=Y(Math.max(mn,0));
+        g+=`<rect x="${Xb(i)-iw/N*0.36+bi*bw}" y="${Math.min(y,y0)}" width="${bw*0.92}" height="${Math.abs(y0-y)||1}" fill="${s.color}" opacity="${s.op||0.85}" rx="1.5"/>`});
+    }else{
+      let p='',pa='';
+      s.data.forEach((v,i)=>{if(!isFinite(v))return;const x=cfg.bandX?Xb(i):X(i);
+        p+=(p?'L':'M')+x.toFixed(1)+' '+Y(v).toFixed(1)+' ';pa+=(pa?'L':'M')+x.toFixed(1)+' '+Y(v).toFixed(1)+' '});
+      if(s.type==='area'&&pa){const x0=cfg.bandX?Xb(0):X(0),x1=cfg.bandX?Xb(s.data.length-1):X(s.data.length-1);
+        g+=`<path d="${pa}L${x1} ${Y(Math.max(mn,0))} L${x0} ${Y(Math.max(mn,0))} Z" fill="${s.color}" opacity="0.13"/>`}
+      g+=`<path d="${p}" fill="none" stroke="${s.color}" stroke-width="${s.w||1.9}" ${s.dash?'stroke-dasharray="'+s.dash+'"':''} stroke-linejoin="round"/>`;
+      if(s.dots)s.data.forEach((v,i)=>{if(isFinite(v))g+=`<circle cx="${cfg.bandX?Xb(i):X(i)}" cy="${Y(v)}" r="${s.dots}" fill="${s.color}"/>`});
+    }
+  });
+  // marqueurs verticaux
+  (cfg.marks||[]).forEach(m=>{const x=cfg.bandX?Xb(m.i):X(m.i);
+    g+=`<line x1="${x}" y1="${MT}" x2="${x}" y2="${MT+ih}" stroke="${m.col||'#f0b429'}" stroke-width="1.3" stroke-dasharray="3 3"/>`;
+    if(m.lab)g+=`<text x="${x+4}" y="${MT+11}" fill="${m.col||'#f0b429'}" font-size="9.5" font-weight="700">${m.lab}</text>`});
+  // axe X
+  const every=cfg.xEvery||Math.max(1,Math.ceil(N/12));
+  L.forEach((l,i)=>{if(i%every)return;const x=cfg.bandX?Xb(i):X(i);
+    g+=`<text x="${x}" y="${H-8}" fill="#6b7d99" font-size="9" text-anchor="middle">${l}</text>`});
+  el.innerHTML=`<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${g}</svg>`;
+}
+function scatter(id,pts,cfg){
+  const el=document.getElementById(id);if(!el)return;
+  const W=520,H=300,ML=52,MR=16,MT=14,MB=34,iw=W-ML-MR,ih=H-MT-MB;
+  const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y);
+  const x0=Math.min(...xs)*0.93,x1=Math.max(...xs)*1.07,y0=Math.min(...ys)*0.93,y1=Math.max(...ys)*1.07;
+  const X=v=>ML+(v-x0)/(x1-x0)*iw, Y=v=>MT+ih-(v-y0)/(y1-y0)*ih;
+  let g='';
+  for(let t=0;t<=4;t++){const y=MT+ih*t/4,v=y1-(y1-y0)*t/4;
+    g+=`<line x1="${ML}" y1="${y}" x2="${W-MR}" y2="${y}" stroke="#2c3b55" stroke-dasharray="2 4"/>`;
+    g+=`<text x="${ML-6}" y="${y+3.5}" fill="#6b7d99" font-size="9.5" text-anchor="end">${cfg.yFmt(v)}</text>`;
+    const x=ML+iw*t/4,vx=x0+(x1-x0)*t/4;
+    g+=`<text x="${x}" y="${H-16}" fill="#6b7d99" font-size="9.5" text-anchor="middle">${cfg.xFmt(vx)}</text>`}
+  pts.forEach(p=>{g+=`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="${p.r||8}" fill="${p.col}" opacity="0.72"/>`+
+    `<text x="${X(p.x)}" y="${Y(p.y)-p.r-5}" fill="#93a4bf" font-size="9" text-anchor="middle">${p.lab}</text>`});
+  g+=`<text x="${ML+iw/2}" y="${H-2}" fill="#6b7d99" font-size="9.5" text-anchor="middle">${cfg.xLab}</text>`;
+  el.innerHTML=`<svg class="chart" viewBox="0 0 ${W} ${H}">${g}</svg>`;
+}
+function hbar(id,rows,fmt){
+  const el=document.getElementById(id);if(!el)return;
+  const mx=Math.max(...rows.map(r=>r.v))*1.05||1;
+  el.innerHTML=rows.map(r=>`<div style="margin-bottom:7px">
+    <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:2px">
+      <span>${r.l}</span><span class="mono" style="color:${r.col}">${fmt(r.v)}</span></div>
+    <div style="height:7px;background:#0d1523;border-radius:4px;overflow:hidden">
+      <div style="height:100%;width:${(r.v/mx*100).toFixed(1)}%;background:${r.col};border-radius:4px"></div></div>
+  </div>`).join('');
+}
+
+/* ---------- Navigation ---------- */
+const TABS=[
+  ['dash','Tableau de bord'],['fcst','Prévision & pick-up'],['price','Tarification'],
+  ['inv','Inventaire & restrictions'],['seg','Segments & canaux'],['comp','Concurrence'],
+  ['game','Jeu de simulation'],['set','Paramètres'],['help','Guide']
+];
+function buildTabs(){
+  document.getElementById('tabs').innerHTML=TABS.map((t,i)=>
+    `<button class="tab${i===0?' on':''}" data-p="${t[0]}" onclick="go('${t[0]}')"><span class="num">${i+1}</span>${t[1]}</button>`).join('');
+}
+function go(p){
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.p===p));
+  document.getElementById('pg-'+p).classList.add('on');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');
+  clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2600)}
+
+/* ---------- Cache des nuits ---------- */
+let NUITS=[], NMAP={};
+function buildNuits(){
+  NUITS=[];NMAP={};
+  if(typeof AUTOC!=='undefined')Object.keys(AUTOC).forEach(k=>delete AUTOC[k]);
+  for(let i=-370;i<=ST.horizon;i++){
+    const dt=iso(addD(D(ST.biz),i));
+    const n=nuit(dt);
+    n.opt=null;
+    NUITS.push(n);NMAP[dt]=n;
+  }
+  if(typeof window!=='undefined'){window.NMAP=NMAP;window.NUITS=NUITS}
+}
+function getN(dt){return NMAP[dt]||nuit(dt)}
+function barDe(dt){
+  if(ST.override[dt]!==undefined)return ST.override[dt];
+  const n=getN(dt);if(!n)return CFG.ladder[4];
+  if(!n._reco)n._reco=optimiser(n).reco;
+  return n._reco.p;
+}
+function recoDe(dt){const n=getN(dt);if(!n._reco)n._reco=optimiser(n).reco;return n._reco}
+function futur(nb){const o=[];for(let i=0;i<nb;i++){const dt=iso(addD(D(ST.biz),i));if(NMAP[dt])o.push(NMAP[dt])}return o}
+function passe(nb){const o=[];for(let i=nb;i>=1;i--){const dt=iso(addD(D(ST.biz),-i));if(NMAP[dt])o.push(NMAP[dt])}return o}
+
+/* Réalisé d'une nuit passée (l'hôtel a vendu, on connaît le résultat) */
+function realise(n){
+  const bar=recoDe(n.dt).p;
+  const e=evalPrix(n,bar,{});
+  const occ=Math.min(n.capa,n.demTot*(0.93+0.12*hashNoise(ST.seed,n.dt+'r')));
+  const adr=e.adr*(0.96+0.08*hashNoise(ST.seed,n.dt+'a'));
+  return {occ,adr,rev:occ*adr,to:occ/n.capa,revpar:occ*adr/n.capa};
+}
+/* N-1 : même nuit l'année précédente (décalage 364 j pour conserver le jour de semaine) */
+function ly(n){const dt=iso(addD(D(n.dt),-364));const m=NMAP[dt]||nuit(dt);const r=realise(m);
+  return {occ:r.occ*0.985,adr:r.adr*0.962,rev:r.rev*0.948,to:r.to*0.985,revpar:r.revpar*0.948}}
+
+/* ═══════════════ TABLEAU DE BORD ═══════════════ */
+function renderDash(){
+  const F=futur(30);
+  let occ=0,rev=0,revL=0,occL=0,anc=0,net=0;
+  F.forEach(n=>{
+    const e=evalPrix(n,barDe(n.dt),{});
+    occ+=e.occ;rev+=e.rev;net+=e.revNet;anc+=e.anc;
+    const l=ly(n);revL+=l.rev;occL+=l.occ;
+  });
+  const capa=CFG.rooms*F.length;
+  const to=occ/capa*100, adr=rev/occ, revpar=rev/capa;
+  const toL=occL/capa*100, adrL=revL/occL, revparL=revL/capa;
+  const trevpar=(rev+anc)/capa;
+  const gop=(net+anc*0.62-occ*CFG.varCost-CFG.fixCost*F.length);
+  const goppar=gop/capa;
+  const K=[
+    ['Taux d\'occupation',pc(to),(to-toL)/toL*100,'k1'],
+    ['ADR',eur(adr,2),(adr-adrL)/adrL*100,'k2'],
+    ['RevPAR',eur(revpar,2),(revpar-revparL)/revparL*100,'k3'],
+    ['TRevPAR',eur(trevpar,2),(trevpar-revparL*1.19)/(revparL*1.19)*100,'k4'],
+    ['GOPPAR',eur(goppar,2),null,'k5'],
+    ['CA hébergement 30 j',eur(rev),(rev-revL)/revL*100,'k1']
+  ];
+  document.getElementById('kpiRow').innerHTML=K.map(k=>`<div class="kpi ${k[3]}">
+    <div class="lab">${k[0]}</div><div class="val">${k[1]}</div>
+    <div class="var ${k[2]==null?'flat':cls(k[2])}">${k[2]==null?'vs. budget n.d.':sig(k[2])+' % vs. N-1'}</div></div>`).join('');
+
+  // Courbe OTB 90 jours
+  const F90=futur(90);
+  chart('chOtb',{h:230,labels:F90.map(n=>fmtD(n.dt)),xEvery:9,zero:true,
+    series:[
+      {type:'area',color:'#4da3ff',data:F90.map(n=>n.otb)},
+      {type:'line',color:'#93a4bf',dash:'4 3',w:1.4,data:F90.map(n=>ly(n).occ)},
+      {type:'line',color:'#7ee0c0',w:1.6,data:F90.map(n=>evalPrix(n,barDe(n.dt),{}).occ)},
+      {type:'line',color:'#ff6b6b',dash:'2 4',w:1.2,data:F90.map(()=>CFG.rooms)}
+    ],yFmt:v=>nf(v)});
+  // RevPAR
+  const rp=F90.map(n=>evalPrix(n,barDe(n.dt),{}).revpar);
+  const mm=rp.map((_,i)=>{const s=rp.slice(Math.max(0,i-6),i+1);return s.reduce((a,b)=>a+b,0)/s.length});
+  chart('chRevpar',{h:230,labels:F90.map(n=>fmtD(n.dt)),xEvery:9,bandX:true,
+    series:[
+      {type:'bar',color:'#f0b429',data:rp,op:0.7},
+      {type:'line',color:'#93a4bf',dash:'3 3',w:1.3,data:F90.map(n=>ly(n).revpar)},
+      {type:'line',color:'#7ee0c0',w:2,data:mm}
+    ],yFmt:v=>nf(v)+'€'});
+
+  renderAlerts();renderIdx();renderMonth();renderPnl(F,rev,net,anc,occ);
+}
+function renderAlerts(){
+  const A=[];const F=futur(60);
+  F.forEach(n=>{
+    const l=ly(n), pace=(n.otb-l.occ*pickup(n.dta,17))/Math.max(1,l.occ*pickup(n.dta,17));
+    const e=evalPrix(n,barDe(n.dt),{});
+    const dispo=n.capa-n.otb;
+    if(n.dta<=45&&e.occ>=n.capa*0.97&&n.dta>2)
+      A.push({t:'r',ic:'▲',ti:`Compression prévue — ${fmtDL(n.dt)}`,
+        s:`Prévision ${nf(e.occ)} ch. pour ${n.capa} disponibles. Fermer les tarifs bas, appliquer un MinLOS 2 nuits et relever le BAR à ${eur(CFG.ladder[Math.min(CFG.ladder.length-1,CFG.ladder.indexOf(e.p)+2)])}.`});
+    else if(n.dta<=30&&pace<-0.22&&n.dta>1)
+      A.push({t:'w',ic:'▼',ti:`Retard de pick-up — ${fmtDL(n.dt)}`,
+        s:`OTB ${nf(n.otb)} ch. soit ${sig(pace*100)} % vs. rythme N-1. ${nf(dispo)} chambres à écouler en ${n.dta} j. Envisager une baisse d'un cran et l'ouverture du tarif promo.`});
+    else if(n.ev&&n.dta<=60&&n.dta>=7&&e.to<0.8)
+      A.push({t:'i',ic:'★',ti:`Événement sous-exploité — ${fmtDL(n.dt)}`,
+        s:`${n.ev.nom} (${n.ev.cat}). Coefficient de demande ×${nf(n.ev.lift,2)} mais occupation prévue à ${pc(e.to*100)}. Vérifier la visibilité OTA et le positionnement tarifaire.`});
+  });
+  const F7=futur(8);
+  const dispo7=F7.reduce((a,n)=>a+Math.max(0,n.capa-evalPrix(n,barDe(n.dt),{}).occ),0);
+  A.unshift({t:'i',ic:'⚙',ti:'Scénario de marché : '+SC().nom,s:SC().txt+
+    ` (coefficient de demande ×${nf(SC().dem,2)}, niveau de prix du marché ×${nf(SC().prix,2)})`});
+  A.splice(1,0,{t:'g',ic:'✓',ti:'Situation à 7 jours',
+    s:`${nf(dispo7)} chambres encore disponibles sur les 8 prochaines nuits. Priorité : conversion dernière minute (walk-in, mobile, OTA flash).`});
+  const cols={r:['var(--red)','rgba(255,107,107,.16)'],w:['var(--gold)','rgba(240,180,41,.16)'],
+    i:['var(--acc)','rgba(77,163,255,.16)'],g:['var(--green)','rgba(61,220,151,.16)']};
+  document.getElementById('alerts').innerHTML=A.slice(0,9).map(a=>`<div class="reco">
+    <div class="ic" style="background:${cols[a.t][1]};color:${cols[a.t][0]}">${a.ic}</div>
+    <div class="tx"><b>${a.ti}</b><span>${a.s}</span></div></div>`).join('')||'<div class="tiny">Aucune alerte.</div>';
+}
+function renderIdx(){
+  const F=futur(30);let occ=0,rev=0,cOcc=0,cRev=0;
+  const cCap=CFG.compset.reduce((a,c)=>a+c.ch,0);
+  F.forEach(n=>{const e=evalPrix(n,barDe(n.dt),{});occ+=e.occ;rev+=e.rev;
+    CFG.compset.forEach((c,i)=>{const p=prixConcurrent(i,n.dt);
+      const o=Math.min(c.ch,c.ch*(n.demTot/CFG.rooms)*(0.88+0.12*hashNoise(ST.seed+i,n.dt)));
+      cOcc+=o;cRev+=o*p*0.93})});
+  const to=occ/(CFG.rooms*F.length),adr=rev/occ,rp=rev/(CFG.rooms*F.length);
+  const cto=cOcc/(cCap*F.length),cadr=cRev/cOcc,crp=cRev/(cCap*F.length);
+  const MPI=to/cto*100,ARI=adr/cadr*100,RGI=rp/crp*100;
+  const rows=[['MPI — part de marché volume',MPI],['ARI — indice de prix moyen',ARI],['RGI — indice de RevPAR',RGI]];
+  document.getElementById('idxBox').innerHTML=rows.map(r=>`
+    <div style="margin-bottom:11px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline">
+        <span style="font-size:11px;color:var(--muted)">${r[0]}</span>
+        <b style="font-size:19px;color:${r[1]>=100?'var(--green)':'var(--red)'}">${nf(r[1],1)}</b></div>
+      <div style="height:6px;background:#0d1523;border-radius:4px;margin-top:4px;position:relative">
+        <div style="position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--muted)"></div>
+        <div style="height:100%;width:${Math.min(100,r[1]/2).toFixed(1)}%;background:${r[1]>=100?'var(--green)':'var(--red)'};border-radius:4px"></div></div>
+    </div>`).join('')+
+    `<div class="tiny" style="margin-top:6px">Compset : ${CFG.compset.length} hôtels · ${cCap} chambres · TO ${pc(cto*100)} · ADR ${eur(cadr,2)}</div>`;
+}
+function renderMonth(){
+  let h='<table><thead><tr><th>Mois</th><th>TO</th><th>ADR</th><th>RevPAR</th><th>RevPAR N-1</th><th>Δ</th><th>CA</th></tr></thead><tbody>';
+  for(let m=0;m<12;m++){
+    const st=addD(D(ST.biz),m===0?0:0);
+    const d0=new Date(Date.UTC(D(ST.biz).getUTCFullYear(),D(ST.biz).getUTCMonth()+m,1));
+    const d1=new Date(Date.UTC(d0.getUTCFullYear(),d0.getUTCMonth()+1,1));
+    let occ=0,rev=0,revL=0,nd=0;
+    for(let d=new Date(d0);d<d1;d=addD(d,1)){
+      const dt=iso(d),n=NMAP[dt];if(!n)continue;nd++;
+      if(diffD(dt,ST.biz)<0){const r=realise(n);occ+=r.occ;rev+=r.rev}
+      else{const e=evalPrix(n,barDe(dt),{});occ+=e.occ;rev+=e.rev}
+      revL+=ly(n).rev;
+    }
+    if(!nd)continue;
+    const cap=CFG.rooms*nd,rp=rev/cap,rpl=revL/cap,dlt=(rp-rpl)/rpl*100;
+    h+=`<tr><td>${MOIS[d0.getUTCMonth()]} ${String(d0.getUTCFullYear()).slice(2)}</td>
+      <td>${pc(occ/cap*100)}</td><td>${eur(rev/occ,2)}</td><td><b>${eur(rp,2)}</b></td>
+      <td class="c-m">${eur(rpl,2)}</td><td class="${cls(dlt)}">${sig(dlt)} %</td><td>${eur(rev)}</td></tr>`;
+  }
+  document.getElementById('tblMonth').innerHTML=h+'</tbody></table>';
+}
+function renderPnl(F,rev,net,anc,occ){
+  const nd=F.length,cap=CFG.rooms*nd;
+  const comm=rev-net, tot=rev+anc;
+  const cv=occ*CFG.varCost, cf=CFG.fixCost*nd, gop=net+anc*0.62-cv-cf;
+  const R=[
+    ['CA hébergement brut',rev,'',1],
+    ['− Commissions et frais de distribution',-comm,'c-r',0],
+    ['= CA hébergement net',net,'c-acc',1],
+    ['+ Recettes annexes (F&B, séminaire, parking)',anc,'c-g',0],
+    ['= Chiffre d\'affaires total',net+anc,'',1],
+    ['− Coûts variables d\'exploitation ('+eur(CFG.varCost)+'/ch.)',-cv,'c-r',0],
+    ['− Charges fixes ('+eur(CFG.fixCost)+'/jour)',-cf,'c-r',0],
+    ['= Résultat brut d\'exploitation (GOP)',gop,gop>0?'c-g':'c-r',1]
+  ];
+  document.getElementById('pnlBox').innerHTML='<table><tbody>'+R.map(r=>
+    `<tr><td style="${r[3]?'font-weight:700':''}">${r[0]}</td>
+     <td class="${r[2]}" style="${r[3]?'font-weight:700':''}">${eur(r[1])}</td>
+     <td class="tiny">${nf(r[1]/tot*100,1)} %</td></tr>`).join('')+'</tbody></table>'+
+    `<div class="grid g3" style="margin-top:10px">
+      <div class="kpi k5" style="padding:9px"><div class="lab">GOPPAR</div><div class="val" style="font-size:18px">${eur(gop/cap,2)}</div></div>
+      <div class="kpi k3" style="padding:9px"><div class="lab">Marge GOP</div><div class="val" style="font-size:18px">${pc(gop/tot*100)}</div></div>
+      <div class="kpi k2" style="padding:9px"><div class="lab">Coût distribution</div><div class="val" style="font-size:18px">${pc(comm/rev*100)}</div></div>
+    </div>`;
+}
+
+/* ═══════════════ PRÉVISION & PICK-UP ═══════════════ */
+function shiftFcDate(n){ST.fcDate=iso(addD(D(ST.fcDate),n));document.getElementById('fcDate').value=ST.fcDate;renderFcst()}
+function pickWorstPace(){
+  let worst=null,wv=1e9;
+  futur(75).forEach(n=>{if(n.dta<5)return;const l=ly(n)
+    ;const ref=Math.max(1,l.occ*pickup(n.dta,17));const p=(n.otb-ref)/ref;if(p<wv){wv=p;worst=n}});
+  if(worst){ST.fcDate=worst.dt;document.getElementById('fcDate').value=ST.fcDate;renderFcst();
+    toast('Nuit la plus en retard : '+fmtDL(worst.dt)+' ('+sig(wv*100)+' % vs. N-1)')}
+}
+function renderFcst(){
+  const n=getN(ST.fcDate);
+  document.getElementById('fcDateLab').textContent=fmtDL(ST.fcDate);
+  // Courbe de réservation : de J-90 à J-0
+  const H=90,lab=[],cy=[],lyc=[],fc=[];
+  const e=evalPrix(n,barDe(n.dt),{});
+  const finalPrev=e.occ, finalLy=ly(n).occ;
+  for(let dta=H;dta>=0;dta--){
+    lab.push('J-'+dta);
+    let s=0;n.segs.forEach(g=>{s+=g.D0*pickup(dta,g.tau)});
+    const cap=Math.min(s,n.capa);
+    fc.push(Math.min(finalPrev,cap*(finalPrev/Math.max(0.1,Math.min(n.demTot,n.capa)))));
+    lyc.push(finalLy*pickup(dta,17)/pickup(0,17));
+    cy.push(dta>=n.dta?Math.min(n.otb,cap*(n.otb/Math.max(0.1,Math.min(n.demTot,n.capa)))*pickup(dta,15)/pickup(n.dta,15)):NaN);
+  }
+  chart('chCurve',{h:250,labels:lab,xEvery:8,
+    series:[
+      {type:'line',color:'#93a4bf',dash:'4 3',w:1.4,data:lyc},
+      {type:'line',color:'#7ee0c0',w:1.6,dash:'6 3',data:fc},
+      {type:'area',color:'#4da3ff',w:2.3,data:cy}
+    ],marks:[{i:H-n.dta,lab:'aujourd\'hui J-'+n.dta}],yFmt:v=>nf(v)});
+  const refPace=finalLy*pickup(n.dta,17);
+  const paceEc=(n.otb-refPace)/Math.max(1,refPace)*100;
+  const K=[
+    ['OTB actuel',nf(n.otb,1)+' ch.','J-'+n.dta],
+    ['Rythme vs. N-1',sig(paceEc)+' %',paceEc>0?'en avance':'en retard'],
+    ['Demande non contrainte',nf(n.demTot,1)+' ch.','dont '+nf(Math.max(0,n.demTot-n.capa),1)+' refusée'],
+    ['Prévision finale',nf(e.occ,1)+' ch.',pc(e.to*100)+' d\'occupation']
+  ];
+  document.getElementById('curveKpi').innerHTML=K.map((k,i)=>`<div class="kpi k${i+1}" style="padding:10px">
+    <div class="lab">${k[0]}</div><div class="val" style="font-size:19px">${k[1]}</div>
+    <div class="var flat">${k[2]}</div></div>`).join('');
+
+  // Pick-up par tranche
+  let h='<table><thead><tr><th>Tranche DTA</th><th>Nuits</th><th>OTB</th><th>Pick-up 7j</th><th>Rythme N-1</th><th>Écart</th><th>Statut</th></tr></thead><tbody>';
+  const tr=[[0,7],[8,14],[15,30],[31,60],[61,90],[91,120]];
+  tr.forEach(t=>{
+    const S=futur(ST.horizon).filter(x=>x.dta>=t[0]&&x.dta<=t[1]);
+    if(!S.length)return;
+    let otb=0,pu=0,ref=0;
+    S.forEach(x=>{otb+=x.otb;const l=ly(x);ref+=l.occ*pickup(x.dta,17);
+      let a=0;x.segs.forEach(g=>a+=g.D0*(pickup(x.dta,g.tau)-pickup(x.dta+7,g.tau)));pu+=a});
+    const ec=(otb-ref)/Math.max(1,ref)*100;
+    h+=`<tr><td>J-${t[0]} à J-${t[1]}</td><td>${S.length}</td><td>${nf(otb)}</td>
+      <td class="c-acc">+${nf(pu)}</td><td class="c-m">${nf(ref)}</td>
+      <td class="${cls(ec)}">${sig(ec)} %</td>
+      <td>${ec>8?'<span class="pill p-open">En avance</span>':ec<-8?'<span class="pill p-close">En retard</span>':'<span class="pill p-info">Conforme</span>'}</td></tr>`;
+  });
+  document.getElementById('tblPickup').innerHTML=h+'</tbody></table>';
+
+  // Table prévision 90 j
+  let t='<table><thead><tr><th>Nuit</th><th>DTA</th><th>Dem. non contr.</th><th>OTB</th><th>Prév.</th><th>TO prév.</th><th>BAR</th><th>RevPAR</th><th>Événement</th></tr></thead><tbody>';
+  futur(90).forEach(x=>{
+    const ex=evalPrix(x,barDe(x.dt),{});
+    t+=`<tr onclick="selectNight('${x.dt}')" style="cursor:pointer">
+      <td>${fmtD(x.dt)}${x.we?' <span class="tiny c-m">WE</span>':''}</td><td>${x.dta}</td>
+      <td>${nf(x.demTot,1)}</td><td>${nf(x.otb,1)}</td><td><b>${nf(ex.occ,1)}</b></td>
+      <td class="${ex.to>0.92?'c-r':ex.to>0.75?'c-gold':''}">${pc(ex.to*100)}</td>
+      <td class="c-acc">${eur(ex.p)}</td><td>${eur(ex.revpar,2)}</td>
+      <td style="text-align:left" class="tiny ${x.ev?'c-p':'c-m'}">${x.ev?x.ev.nom:'—'}</td></tr>`;
+  });
+  document.getElementById('tblFcst').innerHTML=t+'</tbody></table>';
+}
+</script>
+<script>
+/* ═══════════════════════════════════════════════════════════════════════
+   Bloc 3/4 : tarification, calendrier, inventaire, EMSR-b, surréservation
+   ═══════════════════════════════════════════════════════════════════════ */
+
+function calShift(n){const d=ST.calMonth;ST.calMonth=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+n,1));renderPrice()}
+function selectNight(dt){
+  ST.sel=dt;ST.fcDate=dt;
+  const el=document.getElementById('fcDate');if(el)el.value=dt;
+  const g=document.getElementById('grpDate');if(g&&!g.value)g.value=dt;
+  ST.calMonth=new Date(Date.UTC(D(dt).getUTCFullYear(),D(dt).getUTCMonth(),1));
+  renderPrice();renderInv();renderFcst();
+}
+function setOverride(dt,v){
+  const reco=recoDe(dt).p;
+  if(v===null||Math.abs(v-reco)<0.5)delete ST.override[dt];else ST.override[dt]=v;
+  renderPrice();renderInv();renderDash();
+}
+function resetOverrides(){ST.override={};renderPrice();renderInv();renderDash();toast('Surcharges manuelles annulées')}
+function publishAll(){
+  let k=0;futur(ST.horizon).forEach(n=>{ST.published[n.dt]=barDe(n.dt);k++});
+  toast(k+' nuits publiées vers le PMS et les canaux de distribution');
+}
+
+/* ---------- Calendrier tarifaire ---------- */
+function renderPrice(){
+  const m=ST.calMonth;
+  document.getElementById('calMonthLab').textContent='— '+MOIS[m.getUTCMonth()]+' '+m.getUTCFullYear();
+  document.getElementById('ovCount').textContent=Object.keys(ST.override).length+' surcharge(s) manuelle(s) active(s)';
+  const view=document.getElementById('calView').value;
+  const first=new Date(Date.UTC(m.getUTCFullYear(),m.getUTCMonth(),1));
+  const nd=new Date(Date.UTC(m.getUTCFullYear(),m.getUTCMonth()+1,0)).getUTCDate();
+  let start=(first.getUTCDay()+6)%7;
+  let h=['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'].map(x=>`<div class="hd">${x}</div>`).join('');
+  for(let i=0;i<start;i++)h+='<div></div>';
+  for(let d=1;d<=nd;d++){
+    const dt=iso(new Date(Date.UTC(m.getUTCFullYear(),m.getUTCMonth(),d)));
+    const n=NMAP[dt];
+    if(!n){h+='<div class="cell" style="opacity:.3"><div class="d">'+d+'</div></div>';continue}
+    const past=n.dta<=0&&diffD(dt,ST.biz)<0;
+    const bar=barDe(dt), e=evalPrix(n,bar,{});
+    const heat=Math.min(5,Math.max(1,Math.ceil(e.to*5)));
+    let main,meta;
+    if(view==='bar'){main=eur(bar);meta=pc(e.to*100)}
+    else if(view==='otb'){main=nf(n.otb,0)+'/'+n.capa;meta=pc(n.otb/n.capa*100)}
+    else if(view==='fcst'){main=pc(e.to*100);meta=nf(e.occ,0)+' ch.'}
+    else if(view==='revpar'){main=eur(e.revpar,0);meta='ADR '+eur(e.adr,0)}
+    else{main=eur(bidPrice(n,bar,Math.max(0,n.capa-n.otb)),0);meta='dispo '+nf(n.capa-n.otb,0)}
+    const ov=ST.override[dt]!==undefined;
+    h+=`<div class="cell heat-${heat}${n.ev?' ev':''}${ST.sel===dt?' sel':''}" onclick="selectNight('${dt}')" style="${past?'opacity:.45':''}">
+      <div class="d"><span>${d} ${JOURS[dow(dt)]}</span>${ov?'<span class="c-gold">✎</span>':''}</div>
+      ${n.ev?`<div class="evtag" title="${n.ev.nom}">★</div>`:''}
+      <div class="bar">${main}</div>
+      <div class="occ"><i style="width:${Math.min(100,e.to*100)}%;background:${e.to>0.92?'#ff6b6b':e.to>0.75?'#f0b429':'#4da3ff'}"></i></div>
+      <div class="meta"><span>${meta}</span><span>${nf(e.occ,0)}</span></div></div>`;
+  }
+  document.getElementById('calendar').innerHTML=h;
+  renderDetail();
+}
+
+/* ---------- Détail de la nuit sélectionnée ---------- */
+function renderDetail(){
+  const dt=ST.sel, n=getN(dt);
+  document.getElementById('detDate').textContent=fmtDL(dt);
+  const O=optimiser(n), reco=O.reco, bar=barDe(dt);
+  const e=evalPrix(n,bar,{});
+  const cp=prixCompset(dt), bp=bidPrice(n,bar,Math.max(0,n.capa-n.otb));
+  const li=CFG.ladder.indexOf(bar);
+  let h=`
+  <div class="grid g2" style="gap:8px">
+    <div class="kpi k1" style="padding:9px"><div class="lab">BAR publié</div><div class="val" style="font-size:21px">${eur(bar)}</div>
+      <div class="var flat">${ST.override[dt]!==undefined?'surcharge manuelle':'reco du RMS'}</div></div>
+    <div class="kpi k2" style="padding:9px"><div class="lab">Reco du moteur</div><div class="val" style="font-size:21px">${eur(reco.p)}</div>
+      <div class="var ${cls(bar-reco.p)}">${bar===reco.p?'appliquée':sig((bar-reco.p)/reco.p*100)+' %'}</div></div>
+  </div>
+  <div class="flexrow" style="margin:10px 0 4px">
+    <div class="nogrow"><button class="btn sm grey" onclick="setOverride('${dt}',${CFG.ladder[Math.max(0,li-1)]})">− 1 cran</button></div>
+    <div class="field" style="margin:0"><label>Prix publié (€)</label>
+      <select onchange="setOverride('${dt}',+this.value)">
+        ${CFG.ladder.map(p=>`<option value="${p}" ${p===bar?'selected':''}>${eur(p)}${p===reco.p?'  ★ reco':''}</option>`).join('')}
+      </select></div>
+    <div class="nogrow"><button class="btn sm grey" onclick="setOverride('${dt}',${CFG.ladder[Math.min(CFG.ladder.length-1,li+1)]})">+ 1 cran</button></div>
+    <div class="nogrow"><button class="btn sm ghost" onclick="setOverride('${dt}',null)">↺ Reco</button></div>
+  </div>
+  <table><tbody>
+    <tr><td>Occupation actuelle (OTB)</td><td><b>${nf(n.otb,1)}</b> / ${n.capa} ch.</td><td class="tiny">${pc(n.otb/n.capa*100)}</td></tr>
+    <tr><td>Demande résiduelle attendue</td><td>${nf(e.vend,1)} ch.</td><td class="tiny">à J-${n.dta}</td></tr>
+    <tr><td>Prévision d'occupation finale</td><td><b>${nf(e.occ,1)}</b> ch.</td><td class="tiny ${e.to>0.92?'c-r':''}">${pc(e.to*100)}</td></tr>
+    <tr><td>ADR prévisionnel</td><td>${eur(e.adr,2)}</td><td class="tiny">net ${eur(e.revNet/Math.max(1,e.occ),2)}</td></tr>
+    <tr><td>RevPAR prévisionnel</td><td><b class="c-gold">${eur(e.revpar,2)}</b></td><td class="tiny">TRevPAR ${eur((e.rev+e.anc)/n.capa,2)}</td></tr>
+    <tr><td>Bid price (valeur marginale)</td><td class="c-acc">${eur(bp,2)}</td><td class="tiny">seuil d'acceptation</td></tr>
+    <tr><td>Prix moyen du compset</td><td>${eur(cp,2)}</td><td class="tiny ${bar>cp?'c-g':'c-r'}">${sig((bar-cp)/cp*100)} %</td></tr>
+    <tr><td>Demande non contrainte</td><td>${nf(n.demTot,1)} ch.</td><td class="tiny">${n.demTot>n.capa?'<span class="pill p-warn">Compression</span>':''}</td></tr>
+  </tbody></table>`;
+  if(n.ev)h+=`<div class="note" style="margin-top:9px"><b>★ ${n.ev.nom}</b> — ${n.ev.cat} · jour ${n.ev.j}/${n.ev.n} · coefficient de demande ×${nf(n.ev.lift,2)}</div>`;
+  // Justification
+  const why=[];
+  if(e.to>0.93)why.push('Occupation prévue supérieure à 93 % : la contrainte de capacité justifie un prix élevé.');
+  else if(e.to<0.55)why.push('Occupation prévue faible : le moteur privilégie le volume, l\'élasticité de la clientèle loisir permet de convertir.');
+  if(n.ev)why.push('Événement local générateur de demande : la disposition à payer augmente sur la période.');
+  if(Math.abs(bar-cp)/cp>0.12)why.push('Écart au compset supérieur à 12 % : vérifier la cohérence avec le positionnement produit.');
+  if(n.dta<=3)why.push('Horizon très court : la demande restante est peu élastique (dernière minute), un prix ferme est soutenable.');
+  if(n.dta>60)why.push('Horizon long : ouvrir les tarifs promotionnels non annulables pour sécuriser une base de remplissage.');
+  h+=`<div class="note g" style="margin-top:9px"><b>Justification du moteur</b><br>${why.join('<br>')||'Configuration standard, pas de signal particulier.'}</div>`;
+  document.getElementById('detBox').innerHTML=h;
+
+  // Courbe revenu / prix
+  chart('chElast',{h:210,labels:O.res.map(r=>eur(r.p)),xEvery:2,bandX:true,zero:false,
+    series:[
+      {type:'bar',color:'#4da3ff',data:O.res.map(r=>r.revNet),op:0.55},
+      {type:'line',color:'#7ee0c0',w:2,data:O.res.map(r=>r.occ*30),dots:2.5}
+    ],
+    marks:[{i:O.res.findIndex(r=>r.p===reco.p),lab:'optimum '+eur(reco.p)}],
+    yFmt:v=>nf(v)+'€'});
+
+  // Grille par type de chambre
+  let t='<table><thead><tr><th>Type</th><th>Ch.</th><th>Différentiel</th><th>Prix TTC</th><th>Prix HT</th></tr></thead><tbody>';
+  CFG.types.forEach(ty=>{const p=bar*ty.mult;
+    t+=`<tr><td>${ty.code} — ${ty.nom.split('(')[0]}</td><td>${ty.n}</td><td class="c-m">×${nf(ty.mult,2)}</td>
+      <td><b>${eur(p,2)}</b></td><td class="tiny">${eur(p/(1+CFG.tva/100),2)}</td></tr>`});
+  document.getElementById('tblRoomRates').innerHTML=t+'</tbody></table>';
+
+  const plans=[
+    ['BAR flexible','Annulable 18 h la veille',1.00,'p-open'],
+    ['Non remboursable','Prépaiement, non modifiable',0.86,'p-warn'],
+    ['Petit-déjeuner inclus','BAR + PDJ (valeur 14 €)',1.09,'p-info'],
+    ['Corporate négocié','Contrat annuel, plafonné',0.88,'p-info'],
+    ['Longue durée (5 nuits +)','Remise volume',0.82,'p-grey'],
+    ['Groupe / séminaire','Sur devis, ≥ 10 chambres',0.78,'p-mice']
+  ];
+  document.getElementById('tblPlans').innerHTML='<table><tbody>'+plans.map(p=>
+    `<tr><td>${p[0]}<br><span class="tiny">${p[1]}</span></td><td class="c-m">×${nf(p[2],2)}</td>
+     <td><b>${eur(bar*p[2],2)}</b></td></tr>`).join('')+'</tbody></table>';
+}
+
+/* ═══════════════ INVENTAIRE & RESTRICTIONS ═══════════════ */
+function renderInv(){
+  const dt=ST.sel, n=getN(dt), bar=barDe(dt);
+  document.getElementById('ivDateLab').textContent=fmtDL(dt);
+  const ns=+document.getElementById('ivNs').value/100;
+  const cx=+document.getElementById('ivCx').value/100;
+  const wc=+document.getElementById('ivWalk').value;
+  const useOb=document.getElementById('ivOb').checked;
+  const meth=document.getElementById('ivMethod').value;
+  const dispo=Math.max(0,n.capa-n.otb);
+
+  // Surréservation optimale
+  const marge=bar*0.9-CFG.varCost;
+  const ob=useOb?optimOb(n,ns+cx,wc,marge):{best:0,rows:[]};
+  const capaAuth=n.capa+ob.best;
+
+  // EMSR-b
+  const E=emsrb(n,bar,capaAuth);
+  let h='<table><thead><tr><th>Rang</th><th>Classe tarifaire</th><th>Tarif net + annexes</th><th>Demande μ</th><th>σ</th>'+
+        '<th>Protection cumulée</th><th>Limite de résa</th><th>OTB</th><th>Statut</th></tr></thead><tbody>';
+  let cumOtb=0;
+  E.forEach((c,j)=>{
+    const so=n.segs.find(s=>s.c===c.c);
+    cumOtb+=so.otb;
+    const ferme=meth!=='none'&&(so.otb>=c.bl-0.5||c.bl<=0.5);
+    h+=`<tr><td>${j+1}</td><td style="color:${c.col}">● ${c.nom}</td>
+      <td><b>${eur(c.net,2)}</b><br><span class="tiny">affiché ${eur(c.tarif,2)}</span></td>
+      <td>${nf(c.mu,1)}</td><td class="tiny">${nf(c.sd,1)}</td>
+      <td>${j<E.length-1?nf(c.protCum,1):'—'}</td>
+      <td><b>${nf(c.bl,1)}</b></td><td>${nf(so.otb,1)}</td>
+      <td>${ferme?'<span class="pill p-close">Fermée</span>':'<span class="pill p-open">Ouverte</span>'}</td></tr>`;
+  });
+  h+=`</tbody><tfoot><tr><td colspan="5">Capacité autorisée à la vente</td>
+      <td colspan="2"><b>${nf(capaAuth,0)}</b> ch. (${n.capa} + ${nf(ob.best,0)} surréservées)</td>
+      <td>${nf(n.otb,1)}</td><td>${nf(dispo,1)} dispo</td></tr></tfoot></table>`;
+  document.getElementById('tblEmsr').innerHTML=h;
+
+  const bp=bidPrice(n,bar,dispo);
+  const K=[
+    ['Bid price',eur(bp,2),'refuser toute demande sous ce seuil'],
+    ['Surréservation retenue','+'+nf(ob.best,0)+' ch.',pc((ns+cx)*100)+' de déperdition attendue'],
+    ['MinLOS recommandé',minLos(n)+' nuit(s)',n.demTot>n.capa?'nuit de compression':'aucune contrainte'],
+    ['Statut de vente',dispo<2?'<span class="pill p-close">Complet</span>':dispo<8?'<span class="pill p-warn">Tension</span>':'<span class="pill p-open">Ouvert</span>',nf(dispo,1)+' chambres disponibles']
+  ];
+  document.getElementById('ivKpi').innerHTML=K.map((k,i)=>`<div class="kpi k${i+1}" style="padding:10px">
+    <div class="lab">${k[0]}</div><div class="val" style="font-size:18px">${k[1]}</div>
+    <div class="var flat">${k[2]}</div></div>`).join('');
+
+  // Graphique de surréservation
+  if(ob.rows.length){
+    chart('chOb',{h:190,labels:ob.rows.map(r=>'+'+r.b),xEvery:2,bandX:true,
+      series:[
+        {type:'line',color:'#ff6b6b',w:1.7,data:ob.rows.map(r=>r.cw)},
+        {type:'line',color:'#93a4bf',w:1.7,dash:'4 3',data:ob.rows.map(r=>r.ce)},
+        {type:'line',color:'#7ee0c0',w:2.4,data:ob.rows.map(r=>r.tot)}
+      ],marks:[{i:ob.rows.findIndex(r=>r.b===ob.best),lab:'optimum +'+ob.best}],yFmt:v=>nf(v)+'€'});
+    const o=ob.rows.find(r=>r.b===ob.best);
+    document.getElementById('obReco').innerHTML=`<div class="note g" style="margin-top:8px">
+      <b>Niveau optimal : +${ob.best} chambres</b> (capacité autorisée ${nf(capaAuth,0)}).
+      Coût espéré total ${eur(o.tot)} · délogements attendus ${nf(o.ew,2)} ch. (${eur(o.cw)}) ·
+      manque à gagner ${eur(o.ce)}. Sans surréservation, le coût aurait été de ${eur(ob.rows[0].tot)}.</div>`;
+  }
+  renderRestr();
+}
+function minLos(n){
+  if(n.demTot>n.capa*1.25)return 3;
+  if(n.demTot>n.capa*1.05)return 2;
+  return 1;
+}
+function optimOb(n,perte,wc,marge){
+  const rows=[];let best=0,bv=1e12;
+  for(let b=0;b<=16;b++){
+    const A=n.capa+b;
+    const mu=A*(1-perte), sd=Math.sqrt(Math.max(0.5,A*perte*(1-perte)));
+    const ew=lossUp(mu,sd,n.capa);            // délogements espérés
+    const ee=lossDn(mu,sd,n.capa);            // chambres vides espérées
+    // On ne regrette une chambre vide que s'il existait une demande refusée pour la combler
+    const comblables=Math.min(ee,Math.max(0,n.demTot-A));
+    const cw=ew*wc, ce=comblables*Math.max(0,marge), tot=cw+ce;
+    rows.push({b,ew,ee,cw,ce,tot});
+    if(tot<bv){bv=tot;best=b}
+  }
+  return {best,rows};
+}
+function renderRestr(){
+  let h='<table><thead><tr><th>Nuit</th><th>OTB</th><th>Prév.</th><th>BAR</th><th>Bid price</th>'+
+        '<th>MinLOS</th><th>CTA</th><th>CTD</th><th>Promo</th><th>OTA</th></tr></thead><tbody>';
+  const los=document.getElementById('ivLos').checked, cta=document.getElementById('ivCta').checked;
+  futur(45).forEach(n=>{
+    const bar=barDe(n.dt), e=evalPrix(n,bar,{}), dispo=Math.max(0,n.capa-n.otb);
+    const bp=bidPrice(n,bar,dispo);
+    const ml=los?minLos(n):1;
+    const comp=e.to>0.94;
+    const prev=NMAP[iso(addD(D(n.dt),-1))], next=NMAP[iso(addD(D(n.dt),1))];
+    const ctaOn=cta&&comp&&prev&&evalPrix(prev,barDe(prev.dt),{}).to<0.8;
+    const ctdOn=cta&&comp&&next&&evalPrix(next,barDe(next.dt),{}).to<0.8;
+    const promoOn=e.to<0.68&&n.dta>2;
+    h+=`<tr onclick="selectNight('${n.dt}')" style="cursor:pointer">
+      <td>${fmtD(n.dt)}${n.ev?' <span class="c-p">★</span>':''}</td>
+      <td>${nf(n.otb,0)}</td><td class="${e.to>0.94?'c-r':''}">${pc(e.to*100)}</td>
+      <td class="c-acc">${eur(bar)}</td><td class="tiny">${eur(bp,0)}</td>
+      <td>${ml>1?`<span class="pill p-warn">${ml} nuits</span>`:'<span class="pill p-grey">—</span>'}</td>
+      <td>${ctaOn?'<span class="pill p-close">CTA</span>':'<span class="pill p-grey">—</span>'}</td>
+      <td>${ctdOn?'<span class="pill p-close">CTD</span>':'<span class="pill p-grey">—</span>'}</td>
+      <td>${promoOn?'<span class="pill p-open">Ouverte</span>':'<span class="pill p-close">Fermée</span>'}</td>
+      <td>${comp?'<span class="pill p-warn">BAR seul</span>':'<span class="pill p-open">Tous plans</span>'}</td></tr>`;
+  });
+  document.getElementById('tblRestr').innerHTML=h+'</tbody></table>';
+}
+
+/* ---------- Évaluation d'une demande de groupe ---------- */
+function evalGroup(){
+  const d0=document.getElementById('grpDate').value||ST.sel;
+  const nn=+document.getElementById('grpNights').value;
+  const nr=+document.getElementById('grpRooms').value;
+  const pr=+document.getElementById('grpRate').value;
+  const anc=+document.getElementById('grpAnc').value;
+  let rows=[],caG=0,caA=0,depl=0,perte=0,ok=true;
+  for(let i=0;i<nn;i++){
+    const dt=iso(addD(D(d0),i)), n=NMAP[dt];
+    if(!n){continue}
+    const bar=barDe(dt), e=evalPrix(n,bar,{});
+    const dispo=Math.max(0,n.capa-n.otb);
+    const dem=e.vend;                                  // demande individuelle résiduelle
+    const dep=Math.max(0,Math.min(nr,dem)-Math.max(0,dispo-nr)); // chambres individuelles évincées
+    const deplRooms=Math.max(0,dem-Math.max(0,dispo-nr));
+    const adrDepl=e.adr;
+    const bp=bidPrice(n,bar,dispo);
+    const revG=nr*pr+nr*CFG.paxMoy*anc;
+    const revD=deplRooms*adrDepl*0.905;
+    caG+=revG;depl+=deplRooms;perte+=revD;caA+=nr*pr;
+    if(nr>dispo)ok=false;
+    rows.push({dt,dispo,dem,deplRooms,adrDepl,bp,revG,revD,net:revG-revD,to:e.to});
+  }
+  const net=caG-perte;
+  const seuil=rows.length?rows.reduce((a,r)=>a+r.bp*nr,0)/rows.length:0;
+  const prixMini=rows.length?(perte+rows.reduce((a,r)=>a+r.dispo*0,0))/(nr*rows.length)+CFG.varCost:0;
+  let h=`<table><thead><tr><th>Nuit</th><th>Dispo</th><th>Dem. indiv.</th><th>Ch. déplacées</th>
+    <th>ADR déplacé</th><th>Bid price</th><th>CA groupe</th><th>CA perdu</th><th>Net</th></tr></thead><tbody>`;
+  rows.forEach(r=>{h+=`<tr><td>${fmtD(r.dt)}</td><td>${nf(r.dispo,1)}</td><td>${nf(r.dem,1)}</td>
+    <td class="${r.deplRooms>0?'c-r':''}">${nf(r.deplRooms,1)}</td><td>${eur(r.adrDepl,2)}</td>
+    <td class="c-acc">${eur(r.bp,2)}</td><td>${eur(r.revG)}</td><td class="c-r">${eur(r.revD)}</td>
+    <td class="${r.net>0?'c-g':'c-r'}"><b>${eur(r.net)}</b></td></tr>`});
+  h+=`</tbody><tfoot><tr><td colspan="6">Total sur ${nn} nuit(s) × ${nr} chambres</td>
+    <td>${eur(caG)}</td><td class="c-r">${eur(perte)}</td>
+    <td class="${net>0?'c-g':'c-r'}"><b>${eur(net)}</b></td></tr></tfoot></table>`;
+  const prixEq=(perte/(nr*nn))+ (CFG.varCost) - (CFG.paxMoy*anc);
+  const verdict=net>0
+    ? `<div class="note g"><b>✓ Devis à accepter.</b> Le groupe génère ${eur(net)} de contribution nette
+       après prise en compte du déplacement de la clientèle individuelle (${nf(depl,1)} chambres évincées).
+       Marge de négociation : le prix plancher d'équilibre est de <b>${eur(Math.max(0,prixEq),2)}</b> par chambre,
+       contre ${eur(pr)} proposés. Les recettes annexes (${eur(nr*nn*CFG.paxMoy*anc)}) pèsent
+       ${pc(nr*nn*CFG.paxMoy*anc/caG*100)} de la valeur du dossier.</div>`
+    : `<div class="note r"><b>✗ Devis à refuser en l'état.</b> Le groupe détruit ${eur(-net)} de valeur :
+       la clientèle individuelle évincée (${nf(depl,1)} chambres à ${eur(rows.length?perte/Math.max(1,depl):0,2)} en moyenne)
+       rapporte davantage. Contre-proposition : porter le prix à au moins <b>${eur(Math.max(0,prixEq),2)}</b>
+       par chambre, ou déplacer le groupe sur des nuits de plus faible demande.</div>`;
+  if(!ok)h+='<div class="note w" style="margin-top:8px"><b>Attention :</b> la demande dépasse la disponibilité sur au moins une nuit — une surréservation ou un délogement serait nécessaire.</div>';
+  document.getElementById('grpRes').innerHTML=h+verdict;
+}
+</script>
+<script>
+/* ═══════════════════════════════════════════════════════════════════════
+   Bloc 4/4 : segments & canaux, concurrence, jeu, paramètres, guide, init
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* ═══════════════ SEGMENTS & CANAUX ═══════════════ */
+const CANAUX=[
+  {c:'WEB', nom:'Site web direct',        comm:0.025, tech:1.9, mkt:4.2, col:'#3ddc97', seg:['DIR']},
+  {c:'TEL', nom:'Téléphone / e-mail',     comm:0.000, tech:0.0, mkt:1.1, col:'#7ee0c0', seg:['DIR','COR']},
+  {c:'BKG', nom:'Booking.com',            comm:0.170, tech:0.6, mkt:0.0, col:'#4da3ff', seg:['OTA']},
+  {c:'EXP', nom:'Expedia / Hotels.com',   comm:0.200, tech:0.6, mkt:0.0, col:'#5b8def', seg:['OTA']},
+  {c:'GDS', nom:'GDS / agences affaires', comm:0.120, tech:2.8, mkt:0.0, col:'#f0b429', seg:['COR']},
+  {c:'MIC', nom:'Agences MICE / groupes', comm:0.080, tech:0.0, mkt:2.5, col:'#b088f9', seg:['MIC']},
+  {c:'WLK', nom:'Passage / réception',    comm:0.000, tech:0.0, mkt:0.0, col:'#ff9f43', seg:['WLK']}
+];
+function renderSeg(){
+  const F=futur(30);
+  const agg={};CFG.seg.forEach(s=>agg[s.c]={n:0,ca:0,net:0,anc:0,s});
+  F.forEach(n=>{
+    const e=evalPrix(n,barDe(n.dt),{});
+    // OTB réparti selon le mix, plus la demande résiduelle acceptée
+    n.segs.forEach(g=>{
+      const L=e.lignes.find(x=>x.s.c===g.c);
+      const q=g.otb+(L?L.take:0);
+      const tarif=(L?L.tarif:barDe(n.dt)*g.rate);
+      agg[g.c].n+=q;agg[g.c].ca+=q*tarif;
+      agg[g.c].net+=q*tarif*(1-g.comm);agg[g.c].anc+=q*g.anc;
+    });
+  });
+  const tot=Object.values(agg).reduce((a,x)=>a+x.n,0);
+  const totCa=Object.values(agg).reduce((a,x)=>a+x.ca,0);
+  let h='<table><thead><tr><th>Segment</th><th>Ch./nuit</th><th>Part vol.</th><th>ADR</th>'+
+        '<th>Coût dist.</th><th>ADR net</th><th>Annexes</th><th>Contribution</th><th>Part CA</th></tr></thead><tbody>';
+  const order=Object.values(agg).sort((a,b)=>b.ca-a.ca);
+  order.forEach(x=>{
+    const adr=x.ca/Math.max(0.1,x.n), net=x.net/Math.max(0.1,x.n), ancu=x.anc/Math.max(0.1,x.n);
+    const contrib=net+ancu*0.62-CFG.varCost;
+    h+=`<tr><td style="color:${x.s.col}">● ${x.s.nom}</td>
+      <td>${nf(x.n/F.length,1)}</td><td>${pc(x.n/tot*100)}</td><td>${eur(adr,2)}</td>
+      <td class="c-r">${pc(x.s.comm*100)}</td><td>${eur(net,2)}</td>
+      <td class="c-g">${eur(ancu,2)}</td><td><b>${eur(contrib,2)}</b></td>
+      <td>${pc(x.ca/totCa*100)}</td></tr>`;
+  });
+  const totNet=Object.values(agg).reduce((a,x)=>a+x.net,0);
+  const totAnc=Object.values(agg).reduce((a,x)=>a+x.anc,0);
+  h+=`</tbody><tfoot><tr><td>Total / moyenne</td><td>${nf(tot/F.length,1)}</td><td>100,0 %</td>
+    <td>${eur(totCa/tot,2)}</td><td class="c-r">${pc((1-totNet/totCa)*100)}</td>
+    <td>${eur(totNet/tot,2)}</td><td class="c-g">${eur(totAnc/tot,2)}</td>
+    <td>${eur(totNet/tot+totAnc/tot*0.62-CFG.varCost,2)}</td><td>100,0 %</td></tr></tfoot></table>`;
+  document.getElementById('tblSeg').innerHTML=h;
+
+  // Canaux
+  const ch={};CANAUX.forEach(c=>ch[c.c]={n:0,ca:0,cout:0,c});
+  Object.values(agg).forEach(x=>{
+    const cx=CANAUX.filter(c=>c.seg.includes(x.s.c));
+    if(!cx.length)return;
+    const w=cx.map(c=>c.c==='BKG'?0.62:c.c==='EXP'?0.38:c.c==='WEB'?0.72:c.c==='TEL'?0.28:1);
+    const sw=w.reduce((a,b)=>a+b,0);
+    cx.forEach((c,i)=>{const p=w[i]/sw;
+      ch[c.c].n+=x.n*p;ch[c.c].ca+=x.ca*p;
+      ch[c.c].cout+=x.ca*p*c.comm+x.n*p*(c.tech+c.mkt)});
+  });
+  let t='<table><thead><tr><th>Canal</th><th>Ch./nuit</th><th>Part</th><th>ADR affiché</th>'+
+        '<th>Coût acquisition</th><th>% du prix</th><th>ADR net</th><th>Contribution/nuit</th></tr></thead><tbody>';
+  const chT=Object.values(ch).reduce((a,x)=>a+x.n,0);
+  Object.values(ch).sort((a,b)=>b.ca-a.ca).forEach(x=>{
+    if(x.n<0.05)return;
+    const adr=x.ca/x.n, cu=x.cout/x.n;
+    t+=`<tr><td style="color:${x.c.col}">● ${x.c.nom}</td><td>${nf(x.n/F.length,1)}</td>
+      <td>${pc(x.n/chT*100)}</td><td>${eur(adr,2)}</td><td class="c-r">${eur(cu,2)}</td>
+      <td class="${cu/adr>0.15?'c-r':'c-g'}">${pc(cu/adr*100)}</td><td><b>${eur(adr-cu,2)}</b></td>
+      <td>${eur((x.ca-x.cout)/F.length)}</td></tr>`;
+  });
+  document.getElementById('tblChan').innerHTML=t+'</tbody></table>';
+
+  hbar('chCac',Object.values(ch).filter(x=>x.n>0.05).map(x=>({
+    l:x.c.nom,v:x.cout/x.ca*100,col:x.c.col})),v=>pc(v));
+
+  // Simulateur de bascule OTA → direct
+  const shift=+document.getElementById('sgShift').value/100;
+  const disc=+document.getElementById('sgDisc').value/100;
+  const mkt=+document.getElementById('sgMkt').value;
+  const ota=agg['OTA'], dir=agg['DIR'];
+  const nMove=ota.n*shift;
+  const adrOta=ota.ca/Math.max(0.1,ota.n);
+  const avant=nMove*adrOta*(1-0.18)-nMove*0.6;
+  const apres=nMove*adrOta*(1-disc)*(1-0.03)-nMove*mkt;
+  const gain=apres-avant;
+  document.getElementById('sgRes').innerHTML=`
+    <table><tbody>
+      <tr><td>Chambres basculées (30 j)</td><td><b>${nf(nMove,1)}</b></td></tr>
+      <tr><td>Revenu net actuel via OTA</td><td>${eur(avant)}</td></tr>
+      <tr><td>Revenu net après bascule en direct</td><td>${eur(apres)}</td></tr>
+      <tr><td>Gain / perte net</td><td class="${gain>0?'c-g':'c-r'}"><b>${eur(gain)}</b></td></tr>
+      <tr><td>Remise maximale supportable</td><td class="c-gold"><b>${pc((0.18-0.03-mkt/adrOta)*100)}</b></td></tr>
+    </tbody></table>
+    <div class="note ${gain>0?'g':'r'}" style="margin-top:8px">
+      ${gain>0?`La bascule est créatrice de valeur : la remise de ${pc(disc*100)} et le surcoût marketing
+      de ${eur(mkt)} restent inférieurs à la commission OTA économisée (${pc(18)}).`
+      :`La bascule détruit de la valeur : remise + coût marketing dépassent la commission économisée.
+      Réduire la remise sous ${pc((0.18-0.03-mkt/adrOta)*100)} ou baisser le coût d'acquisition direct.`}
+      <br><span class="tiny">Le <i>billboard effect</i> — visibilité apportée par les OTA — n'est pas valorisé ici ; il justifie de conserver une présence OTA même déficitaire à court terme.</span>
+    </div>`;
+
+  // Recettes annexes
+  const ANC=[['Petit-déjeuner','14,50 €',0.62],['Restaurant & bar','21,00 €',0.31],
+    ['Salles de séminaire','48,00 €',0.09],['Parking','12,00 €',0.27],['Spa & bien-être','18,00 €',0.08]];
+  const occTot=tot/F.length;
+  let a='<table><thead><tr><th>Prestation</th><th>Prix moyen</th><th>Taux capture</th><th>€/ch. occupée</th></tr></thead><tbody>';
+  let sAnc=0;
+  ANC.forEach(x=>{const v=parseFloat(x[1].replace(',','.'))*x[2];sAnc+=v;
+    a+=`<tr><td>${x[0]}</td><td>${x[1]}</td><td>${pc(x[2]*100)}</td><td><b>${eur(v,2)}</b></td></tr>`});
+  const adrG=totCa/tot;
+  a+=`</tbody><tfoot><tr><td>Total annexes</td><td colspan="2"></td><td><b>${eur(sAnc,2)}</b></td></tr>
+      <tr><td>ADR hébergement</td><td colspan="2"></td><td>${eur(adrG,2)}</td></tr>
+      <tr><td>Recette totale par chambre</td><td colspan="2"></td><td class="c-gold"><b>${eur(adrG+sAnc,2)}</b></td></tr>
+      <tr><td>TRevPAR (TO ${pc(occTot/CFG.rooms*100)})</td><td colspan="2"></td>
+        <td class="c-g"><b>${eur((adrG+sAnc)*occTot/CFG.rooms,2)}</b></td></tr></tfoot></table>`;
+  document.getElementById('tblAnc').innerHTML=a;
+}
+
+/* ═══════════════ CONCURRENCE ═══════════════ */
+function renderComp(){
+  const F=futur(30);
+  document.getElementById('compsetList').innerHTML=
+    `<table><thead><tr><th>Établissement</th><th>Ch.</th><th>Note</th><th>ADR moy.</th></tr></thead><tbody>`+
+    `<tr style="background:rgba(240,180,41,.09)"><td><b>Le Quai d'Anjou ★★★</b></td><td>${CFG.rooms}</td>
+      <td class="c-gold">${nf(CFG.noteHotel,1)}</td><td><b>${eur(F.reduce((a,n)=>a+barDe(n.dt),0)/F.length,2)}</b></td></tr>`+
+    CFG.compset.map((c,i)=>{const p=F.reduce((a,n)=>a+prixConcurrent(i,n.dt),0)/F.length;
+      return `<tr><td>${c.nom}</td><td>${c.ch}</td><td>${nf(c.note,1)}</td><td>${eur(p,2)}</td></tr>`}).join('')+
+    '</tbody></table>';
+
+  const F30=futur(30);
+  const series=[{type:'line',color:'#f0b429',w:2.6,dots:2.5,data:F30.map(n=>barDe(n.dt))}];
+  CFG.compset.forEach((c,i)=>series.push({type:'line',color:c.col,w:1.2,dash:'3 3',
+    data:F30.map(n=>prixConcurrent(i,n.dt))}));
+  chart('chComp',{h:250,labels:F30.map(n=>fmtD(n.dt)),xEvery:3,zero:false,
+    series,yFmt:v=>nf(v)+'€'});
+  document.getElementById('compLegend').innerHTML=
+    `<span><i style="background:#f0b429"></i><b>Le Quai d'Anjou</b></span>`+
+    CFG.compset.map(c=>`<span><i style="background:${c.col}"></i>${c.nom.replace(' ★★★','')}</span>`).join('');
+
+  // Indices par semaine
+  let h='<table><thead><tr><th>Semaine</th><th>TO hôtel</th><th>TO compset</th><th>MPI</th>'+
+        '<th>ADR hôtel</th><th>ADR compset</th><th>ARI</th><th>RGI</th></tr></thead><tbody>';
+  for(let w=0;w<8;w++){
+    const S=futur(56).slice(w*7,w*7+7);if(S.length<7)break;
+    let occ=0,rev=0,cOcc=0,cRev=0,cCap=0;
+    S.forEach(n=>{const e=evalPrix(n,barDe(n.dt),{});occ+=e.occ;rev+=e.rev;
+      CFG.compset.forEach((c,i)=>{const p=prixConcurrent(i,n.dt);
+        const o=Math.min(c.ch,c.ch*(n.demTot/CFG.rooms)*(0.88+0.12*hashNoise(ST.seed+i,n.dt)));
+        cOcc+=o;cRev+=o*p*0.93;cCap+=c.ch})});
+    const to=occ/(CFG.rooms*7),adr=rev/occ,rp=rev/(CFG.rooms*7);
+    const cto=cOcc/cCap,cadr=cRev/cOcc,crp=cRev/cCap;
+    const MPI=to/cto*100,ARI=adr/cadr*100,RGI=rp/crp*100;
+    h+=`<tr><td>S+${w+1} (${fmtD(S[0].dt)})</td><td>${pc(to*100)}</td><td class="c-m">${pc(cto*100)}</td>
+      <td class="${MPI>=100?'c-g':'c-r'}"><b>${nf(MPI,1)}</b></td>
+      <td>${eur(adr,2)}</td><td class="c-m">${eur(cadr,2)}</td>
+      <td class="${ARI>=100?'c-g':'c-r'}"><b>${nf(ARI,1)}</b></td>
+      <td class="${RGI>=100?'c-g':'c-r'}"><b>${nf(RGI,1)}</b></td></tr>`;
+  }
+  document.getElementById('tblIdx').innerHTML=h+'</tbody></table>';
+
+  const pts=[{x:F30.reduce((a,n)=>a+evalPrix(n,barDe(n.dt),{}).to,0)/30*100,
+    y:F30.reduce((a,n)=>a+barDe(n.dt),0)/30,r:11,col:'#f0b429',lab:'Quai d\'Anjou'}];
+  CFG.compset.forEach((c,i)=>{
+    const p=F30.reduce((a,n)=>a+prixConcurrent(i,n.dt),0)/30;
+    const o=F30.reduce((a,n)=>a+Math.min(1,(n.demTot/CFG.rooms)*(0.88+0.12*hashNoise(ST.seed+i,n.dt))),0)/30*100;
+    pts.push({x:o,y:p,r:5+c.ch/14,col:c.col,lab:c.nom.split(' ').slice(0,2).join(' ')})});
+  scatter('chScatter',pts,{xLab:'Taux d\'occupation moyen (%)',
+    xFmt:v=>nf(v,0)+'%',yFmt:v=>nf(v,0)+'€'});
+}
+
+/* ═══════════════ PARAMÈTRES ═══════════════ */
+function renderSet(){
+  document.getElementById('tblRoomTypes').innerHTML=
+    '<table><thead><tr><th>Type</th><th>Nombre</th><th>Part</th><th>Différentiel</th><th>Pers./ch.</th></tr></thead><tbody>'+
+    CFG.types.map(t=>`<tr><td>${t.nom}</td><td>${t.n}</td><td>${pc(t.n/CFG.rooms*100)}</td>
+      <td>×${nf(t.mult,2)}</td><td>${nf(t.pax,2)}</td></tr>`).join('')+
+    `</tbody><tfoot><tr><td>Capacité totale</td><td><b>${CFG.rooms}</b></td><td>100,0 %</td><td colspan="2">${nf(CFG.rooms*365)} nuitées/an</td></tr></tfoot></table>`;
+
+  const n=getN(ST.sel);
+  document.getElementById('tblLadder').innerHTML=
+    '<table><thead><tr><th>Niveau</th><th>Prix TTC</th><th>Prix HT</th><th>Écart n-1</th><th>Usage typique</th></tr></thead><tbody>'+
+    CFG.ladder.map((p,i)=>{const prev=i?CFG.ladder[i-1]:null;
+      const use=i<3?'Basse saison, dimanche':i<6?'Semaine standard':i<9?'Haute demande, mardi-mercredi':'Compression, événement';
+      return `<tr><td>BAR ${i+1}</td><td><b>${eur(p)}</b></td><td class="tiny">${eur(p/1.1,2)}</td>
+        <td class="c-m">${prev?'+'+nf((p-prev)/prev*100,1)+' %':'—'}</td><td style="text-align:left" class="tiny">${use}</td></tr>`}).join('')+
+    '</tbody></table>';
+
+  document.getElementById('tblSegParam').innerHTML=
+    '<table><thead><tr><th>Segment</th><th>ε</th><th>Délai moy.</th><th>LOS</th><th>Coût dist.</th><th>Annexes</th></tr></thead><tbody>'+
+    CFG.seg.map(s=>`<tr><td style="color:${s.col}">● ${s.nom}</td><td><b>${nf(s.eps,2)}</b></td>
+      <td>${nf(s.tau*0.7,0)} j</td><td>${nf(s.los,1)}</td><td class="c-r">${pc(s.comm*100)}</td>
+      <td class="c-g">${eur(s.anc)}</td></tr>`).join('')+'</tbody></table>';
+
+  chart('chSeason',{h:180,labels:MOISC,bandX:true,xEvery:1,
+    series:[{type:'bar',color:'#4da3ff',data:CFG.saison,op:0.8},
+            {type:'line',color:'#f0b429',w:2,dots:3,data:CFG.saisonPrix}],
+    yFmt:v=>nf(v,2)});
+  document.getElementById('tblSeason').innerHTML=
+    '<table><thead><tr><th>Mois</th>'+MOISC.map(m=>`<th>${m}</th>`).join('')+'</tr></thead><tbody>'+
+    '<tr><td>Demande</td>'+CFG.saison.map(v=>`<td class="${v>1.05?'c-g':v<0.85?'c-r':''}">${nf(v,2)}</td>`).join('')+'</tr>'+
+    '<tr><td>Prix</td>'+CFG.saisonPrix.map(v=>`<td>${nf(v,2)}</td>`).join('')+'</tr></tbody></table>';
+
+  const evs=Object.entries(EVENTS).filter(([k])=>diffD(k,ST.biz)>=-30&&diffD(k,ST.biz)<=400)
+    .filter(([,v])=>v.j===1).sort((a,b)=>a[0]<b[0]?-1:1);
+  document.getElementById('tblEvents').innerHTML=
+    '<table><thead><tr><th>Date</th><th>Événement</th><th>Catégorie</th><th>Durée</th><th>Coef.</th></tr></thead><tbody>'+
+    evs.map(([k,v])=>`<tr onclick="selectNight('${k}');go('price')" style="cursor:pointer">
+      <td>${fmtD(k)} ${D(k).getUTCFullYear()}</td><td style="text-align:left">${v.nom}</td>
+      <td class="tiny">${v.cat}</td><td>${v.n} j</td>
+      <td class="${v.lift>1.5?'c-r':v.lift>1.25?'c-gold':'c-acc'}"><b>×${nf(v.lift,2)}</b></td></tr>`).join('')+
+    '</tbody></table>';
+}
+
+/* ═══════════════ EXPORT CSV ═══════════════ */
+function dl(name,txt){
+  const b=new Blob(["﻿"+txt],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();
+  toast('Fichier exporté : '+name);
+}
+function exportCsv(kind){
+  let r=[];
+  if(kind==='forecast'){
+    r.push(['Nuit','Jour','DTA','Evenement','Demande non contrainte','OTB','Prevision','TO prevu','BAR','ADR','RevPAR']);
+    futur(90).forEach(n=>{const e=evalPrix(n,barDe(n.dt),{});
+      r.push([n.dt,JOURS[n.jour],n.dta,n.ev?n.ev.nom:'',nf(n.demTot,2),nf(n.otb,2),nf(e.occ,2),
+        nf(e.to*100,2),nf(e.p,2),nf(e.adr,2),nf(e.revpar,2)])});
+  }else if(kind==='pricing'){
+    r.push(['Nuit','BAR reco','BAR publie','Surcharge','Compset','Ecart compset %','Bid price','MinLOS','TO prevu']);
+    futur(90).forEach(n=>{const reco=recoDe(n.dt).p,bar=barDe(n.dt),cp=prixCompset(n.dt);
+      const e=evalPrix(n,bar,{});
+      r.push([n.dt,reco,bar,ST.override[n.dt]!==undefined?'OUI':'',nf(cp,2),nf((bar-cp)/cp*100,2),
+        nf(bidPrice(n,bar,Math.max(0,n.capa-n.otb)),2),minLos(n),nf(e.to*100,2)])});
+  }else if(kind==='segments'){
+    r.push(['Nuit','Segment','Chambres','Tarif','Tarif net','Annexes']);
+    futur(30).forEach(n=>{const e=evalPrix(n,barDe(n.dt),{});
+      n.segs.forEach(g=>{const L=e.lignes.find(x=>x.s.c===g.c);
+        r.push([n.dt,g.nom,nf(g.otb+(L?L.take:0),2),nf(L?L.tarif:0,2),nf(L?L.net:0,2),nf(g.anc,2)])})});
+  }else if(kind==='game'){
+    if(!ST.game){toast('Aucune partie en cours');return}
+    r.push(['Tour','Date','Revenu joueur','Revenu RMS','Revenu prix fixe','Ch. vendues joueur','ADR joueur','Evenement']);
+    ST.game.hist.forEach((x,i)=>r.push([i+1,x.date,nf(x.rev,2),nf(x.auto,2),nf(x.fix,2),nf(x.rooms,2),nf(x.adr,2),x.ev||'']));
+  }
+  dl('anjourms_'+kind+'_'+ST.biz+'.csv',r.map(x=>x.join(';')).join('\n'));
+}
+
+/* ═══════════════ GUIDE ═══════════════ */
+function renderHelp(){
+  const S=[
+    ['1','Lire la situation','Onglet <b>Tableau de bord</b> : relevez le TO, l\'ADR et le RevPAR à 30 jours, puis comparez-les à N-1. Les alertes signalent les nuits qui demandent une décision.'],
+    ['2','Diagnostiquer la demande','Onglet <b>Prévision & pick-up</b> : sélectionnez une nuit, lisez la <i>booking curve</i>. Un OTB au-dessus de la courbe N-1 = avance de rythme, donc opportunité de prix.'],
+    ['3','Décider du prix','Onglet <b>Tarification</b> : le calendrier affiche le BAR recommandé. Ouvrez une nuit, examinez la courbe revenu/prix, puis validez ou surchargez la recommandation.'],
+    ['4','Protéger l\'inventaire','Onglet <b>Inventaire</b> : l\'allocation EMSR-b détermine combien de chambres réserver aux tarifs élevés. Fixez la surréservation et les restrictions de durée.'],
+    ['5','Arbitrer les groupes','Toujours dans <b>Inventaire</b> : saisissez une demande de séminaire et mesurez le déplacement de clientèle individuelle avant de répondre.'],
+    ['6','Vérifier la rentabilité','Onglets <b>Segments & canaux</b> et <b>Concurrence</b> : un RevPAR en hausse porté par les OTA peut masquer une contribution nette en baisse.']
+  ];
+  document.getElementById('helpSteps').innerHTML=S.map(s=>`<div class="reco">
+    <div class="ic" style="background:rgba(77,163,255,.16);color:var(--acc)">${s[0]}</div>
+    <div class="tx"><b>${s[1]}</b><span>${s[2]}</span></div></div>`).join('');
+
+  const G=[
+    ['TO — taux d\'occupation','Chambres occupées ÷ chambres disponibles × 100'],
+    ['ADR — average daily rate','CA hébergement ÷ chambres occupées'],
+    ['RevPAR','CA hébergement ÷ chambres disponibles = TO × ADR'],
+    ['TRevPAR','CA total (hébergement + annexes) ÷ chambres disponibles'],
+    ['GOPPAR','Résultat brut d\'exploitation ÷ chambres disponibles'],
+    ['NetRevPAR','RevPAR net des coûts de distribution'],
+    ['OTB — on the books','Réservations déjà enregistrées pour une date future'],
+    ['Pick-up','Réservations prises entre deux relevés (rythme de montée en charge)'],
+    ['DTA — days to arrival','Nombre de jours restant avant la date d\'arrivée'],
+    ['Demande non contrainte','Demande réelle avant refus pour cause de capacité ou de fermeture tarifaire'],
+    ['BAR — best available rate','Meilleur tarif disponible publié sur tous les canaux'],
+    ['Bid price','Valeur marginale de la dernière chambre : seuil sous lequel on refuse une réservation'],
+    ['EMSR-b','Expected Marginal Seat Revenue : méthode d\'allocation imbriquée des classes tarifaires'],
+    ['Niveau de protection','Chambres réservées aux classes tarifaires supérieures'],
+    ['Displacement','Revenu individuel perdu du fait de l\'acceptation d\'un groupe'],
+    ['MinLOS / CTA / CTD','Durée minimale de séjour · fermeture à l\'arrivée · fermeture au départ'],
+    ['MPI / ARI / RGI','Indices de part de marché en volume, en prix et en RevPAR (base 100)'],
+    ['Élasticité-prix (ε)','Variation en % de la demande pour une variation de +1 % du prix']
+  ];
+  document.getElementById('helpGloss').innerHTML='<table><tbody>'+G.map(g=>
+    `<tr><td style="width:38%"><b>${g[0]}</b></td><td style="text-align:left;color:var(--muted)">${g[1]}</td></tr>`).join('')+'</tbody></table>';
+
+  document.getElementById('helpModel').innerHTML=`
+  <details open><summary>1. Génération de la demande</summary>
+    <p>Pour chaque nuit, la demande non contrainte est le produit de la capacité (68 chambres) par
+    quatre coefficients : saisonnalité mensuelle du marché angevin, jour de la semaine (l'hôtel est à dominante affaires,
+    d'où un creux le dimanche), coefficient événementiel local, et un aléa reproductible propre au scénario choisi.
+    La demande est ensuite répartie entre six segments dont le poids varie selon que la nuit est en semaine ou en week-end.</p>
+    <p class="mono">D(t) = 68 × S(mois) × J(jour) × E(événement) × (1 + croissance) × ε(aléa)</p></details>
+  <details><summary>2. Courbe de réservation et pick-up</summary>
+    <p>Chaque segment possède une constante de temps τ qui décrit la vitesse à laquelle il réserve.
+    La part du volume final déjà acquise à J−<i>dta</i> vaut exp(−dta/τ). Un séminaire (τ = 62 j) réserve
+    très en amont, un client de passage (τ = 1,2 j) le jour même. L'OTB affiché est la somme des
+    pick-ups segmentaires ; la prévision finale est obtenue en projetant le solde restant à venir.</p></details>
+  <details><summary>3. Réponse de la demande au prix</summary>
+    <p>La demande résiduelle de chaque segment sensible au prix suit une fonction iso-élastique :
+    <span class="mono">q(P) = q₀ × (P / P₀)^(−ε)</span>, où P₀ est le prix de référence du marché pour la nuit.
+    Les segments contractualisés (corporate négocié, groupes) sont insensibles à la variation du BAR.
+    Le moteur teste chaque niveau de l'échelle tarifaire et retient celui qui maximise l'objectif choisi
+    (revenu brut, revenu net de distribution, contribution, ou volume).</p></details>
+  <details><summary>4. Allocation d'inventaire — EMSR-b</summary>
+    <p>Les classes tarifaires sont classées par tarif net décroissant. Pour la classe <i>j</i>, on agrège la demande
+    des classes 1 à <i>j</i> (moyenne μ, écart-type σ) et son tarif moyen pondéré F̄. Le niveau de protection résout :</p>
+    <p class="mono">P(demande agrégée &gt; y) = F(j+1) / F̄(1..j) &nbsp;⟹&nbsp; y = μ + z × σ</p>
+    <p>La limite de réservation de la classe <i>j+1</i> vaut alors capacité − y. C'est la transposition hôtelière
+    du modèle de Belobaba développé pour le transport aérien.</p></details>
+  <details><summary>5. Surréservation</summary>
+    <p>Le nombre d'arrivées effectives suit une loi binomiale de paramètres (réservations acceptées, 1 − taux de déperdition),
+    approchée par une loi normale. On arbitre entre le coût espéré des délogements et le manque à gagner des chambres vides :</p>
+    <p class="mono">min C(b) = c_délogement × E[max(0, A − K)] + marge × E[max(0, K − A)]</p>
+    <p>où K est la capacité physique et A le nombre d'arrivées. L'optimum est atteint lorsque la probabilité de
+    refus marginal égalise les deux coûts.</p></details>
+  <details><summary>6. Analyse de déplacement des groupes</summary>
+    <p>Un groupe n'est acceptable que si son revenu total — chambres <i>et</i> recettes annexes — dépasse le revenu
+    de la clientèle individuelle qu'il évince. Le prix plancher de négociation est donc le revenu déplacé rapporté
+    au nombre de chambres, majoré du coût variable et minoré des dépenses annexes attendues.</p></details>
+  <details><summary>7. Limites du modèle</summary>
+    <p>Le simulateur suppose une demande indépendante entre nuits (pas de modélisation explicite des séjours multi-nuits),
+    une élasticité constante par segment, et une concurrence qui ne réagit pas aux décisions de l'hôtel.
+    Ces trois hypothèses — courantes dans les manuels — sont précisément celles que les systèmes commerciaux
+    cherchent aujourd'hui à lever par l'apprentissage automatique et la modélisation des choix (<i>discrete choice models</i>).</p></details>`;
+}
+</script>
+<script>
+/* ═══════════════════════════════════════════════════════════════════════
+   Bloc 5 : jeu de simulation multi-tours + initialisation
+   ═══════════════════════════════════════════════════════════════════════ */
+
+const CHOCS=[
+  {p:0.10,m:1.35,t:"Un congrès imprévu est annoncé : la demande bondit sur la semaine."},
+  {p:0.10,m:0.68,t:"Mouvement social sur le réseau ferroviaire : la clientèle affaires annule ses déplacements."},
+  {p:0.08,m:1.22,t:"Un concurrent ferme pour rénovation : report de demande sur le marché."},
+  {p:0.08,m:0.78,t:"Un concurrent lance une promotion agressive à −25 %."},
+  {p:0.07,m:1.18,t:"Article élogieux dans la presse régionale : hausse de notoriété."},
+  {p:0.06,m:0.72,t:"Météo dégradée : annulations sur le segment loisir."},
+  {p:0.06,m:1.28,t:"Report d'un salon professionnel sur vos dates : forte demande groupe."},
+  {p:0.05,m:0.62,t:"Panne informatique du moteur de réservation pendant 24 h."}
+];
+const FIXE=115;   // stratégie « sans revenue management » : un prix unique toute l'année
+
+/* Contrôle d'inventaire (nesting EMSR-b) : une classe reste ouverte tant que
+   le niveau de protection des classes mieux valorisées n'absorbe pas
+   l'inventaire encore disponible. Dans le jeu, ce contrôle s'applique
+   de façon identique aux trois stratégies : le seul levier du joueur est le prix. */
+function nestingOuvert(n,bar,s,dta,libre){
+  if(libre<=0)return false;
+  const val=o=>{const t=(o.fixe&&o.c==='COR')?Math.min(bar*o.rate,112):bar*o.rate;
+    return t*(1-o.comm)+o.anc*0.55};
+  const vs=val(s);
+  let cumMu=0,cumVar=0,cumRev=0;
+  n.segs.forEach(o=>{const vo=val(o);if(vo<=vs)return;
+    const mu=o.D0*(1-pickup(dta,o.tau)), sd=Math.max(1,mu*0.35);
+    cumMu+=mu;cumVar+=sd*sd;cumRev+=mu*vo});
+  if(cumMu<=0)return true;
+  const fbar=cumRev/cumMu;
+  const z=invN(1-Math.min(0.999,Math.max(0.001,vs/fbar)));
+  return Math.max(0,cumMu+z*Math.sqrt(cumVar))<libre;   // niveau de protection EMSR-b
+}
+
+function gameStart(){
+  const T=+document.getElementById('gmTurns').value;
+  const diff=+document.getElementById('gmDiff').value;
+  const team=document.getElementById('gmTeam').value||'Équipe 1';
+  const H=30, dates=[];
+  for(let i=0;i<H;i++)dates.push(iso(addD(D(ST.biz),i)));
+  const bar={},st={p:{},a:{},f:{}};
+  let base=0,baseRev=0;
+  dates.forEach(d=>{
+    bar[d]=recoDe(d).p;
+    const n=getN(d), adr0=n.pref*0.97;                 // réservations déjà en portefeuille
+    base+=n.otb;baseRev+=n.otb*adr0;
+    ['p','a','f'].forEach(k=>st[k][d]={r:n.otb,rev:n.otb*adr0,net:n.otb*adr0*0.9});
+  });
+  ST.game={T,t:0,diff,team,dates,bar,st,hist:[],log:[],cum:{p:0,a:0,f:0},
+           net:{p:0,a:0,f:0},rooms:{p:0,a:0,f:0},start:ST.biz,over:false,
+           H,base,baseRev};
+  document.getElementById('btnTurn').disabled=false;
+  document.getElementById('btnAuto').disabled=false;
+  glog('▶','Partie lancée — '+team+' · '+T+' tours · horizon '+H+' nuits à partir du '+fmtDL(ST.biz));
+  renderGame();
+  toast('Partie lancée : fixez vos prix puis validez le tour');
+}
+function glog(ic,txt,col){ST.game.log.unshift({ic,txt,col:col||'var(--muted)'})}
+
+/* Pilote automatique : à chaque tour, il ré-optimise le prix de chaque nuit
+   à partir de son propre OTB et de la demande résiduelle attendue.
+   C'est exactement la logique du moteur de tarification de l'onglet 3. */
+const AUTOC={};
+function autoPrice(dt,dta,otb){
+  const key=dt+'|'+dta+'|'+Math.round(otb);
+  if(AUTOC[key]!==undefined)return AUTOC[key];
+  const n=getN(dt);
+  const segs=n.segs.map(s=>({...s,otb:0,rest:s.D0*(1-pickup(dta,s.tau))}));
+  const n2={dt:n.dt,dta,capa:n.capa,pref:n.pref,segs,otb,
+            demTot:n.demTot,restTot:segs.reduce((a,s)=>a+s.rest,0)};
+  let best=null;
+  CFG.ladder.forEach(p=>{const e=evalPrix(n2,p,{elas:true,obj:'net'});
+    if(!best||e.revNet>best.revNet)best=e});
+  return AUTOC[key]=best.p;
+}
+function gameTurn(){
+  const G=ST.game;if(!G||G.over)return;
+  const bd=iso(addD(D(G.start),G.t));
+  const rng=mulberry32((ST.seed*7919+G.t*104729)>>>0);
+  // Choc de marché éventuel
+  let choc=null,mult=1;
+  let r=rng();
+  for(const c of CHOCS){if(r<c.p){choc=c;mult=1+(c.m-1)*G.diff;break}r-=c.p}
+  let tot={p:{r:0,rev:0,net:0},a:{r:0,rev:0,net:0},f:{r:0,rev:0,net:0}};
+  G.dates.forEach(d=>{
+    const dta=diffD(d,bd);if(dta<0)return;
+    const n=getN(d);
+    const prix={p:G.bar[d],a:autoPrice(d,dta,G.st.a[d].r),f:FIXE};
+    G.autoLast=G.autoLast||{};G.autoLast[d]=prix.a;
+    n.segs.forEach(s=>{
+      const dens=Math.max(0,pickup(dta,s.tau)-pickup(dta+1,s.tau));
+      const u1=rng(), u2=rng();                     // aléa commun aux 3 stratégies
+      const lam0=s.D0*dens*mult*(0.75+0.5*u1)*(1+0.35*(G.diff-1));
+      ['p','a','f'].forEach(k=>{
+        const P=prix[k];
+        const resp=s.fixe?1:reponsePrix(P,n.pref,s.eps);
+        const q=poissonU(u2,lam0*resp);
+        const libre=Math.max(0,n.capa-G.st[k][d].r);
+        const ouvert=nestingOuvert(n,P,s,dta,libre);
+        const take=ouvert?Math.min(q,libre):0;
+        if(take>0){
+          const tarif=s.fixe&&s.c==='COR'?Math.min(P*s.rate,112):P*s.rate;
+          G.st[k][d].r+=take;G.st[k][d].rev+=take*tarif;
+          G.st[k][d].net+=take*tarif*(1-s.comm)+take*s.anc*0.62;
+          tot[k].r+=take;tot[k].rev+=take*tarif;tot[k].net+=take*tarif*(1-s.comm)+take*s.anc*0.62;
+        }
+      });
+    });
+  });
+  ['p','a','f'].forEach(k=>{G.cum[k]+=tot[k].rev;G.net[k]+=tot[k].net;G.rooms[k]+=tot[k].r});
+  G.hist.push({date:bd,rev:tot.p.rev,auto:tot.a.rev,fix:tot.f.rev,rooms:tot.p.r,
+               adr:tot.p.r?tot.p.rev/tot.p.r:0,ev:choc?choc.t:'',
+               cum:G.cum.p,cumA:G.cum.a,cumF:G.cum.f});
+  if(choc)glog('⚡','Tour '+(G.t+1)+' — '+choc.t+' (coefficient ×'+nf(mult,2)+')',
+    mult>1?'var(--green)':'var(--red)');
+  const ec=(G.cum.p-G.cum.a)/Math.max(1,G.cum.a)*100;
+  glog('•','Tour '+(G.t+1)+' ('+fmtD(bd)+') : '+nf(tot.p.r)+' chambres vendues, '+eur(tot.p.rev)+
+    ' de CA · ADR '+eur(tot.p.r?tot.p.rev/tot.p.r:0,2)+' · écart cumulé vs. RMS '+sig(ec)+' %',
+    ec>=0?'var(--green)':'var(--red)');
+  G.t++;
+  if(G.t>=G.T){G.over=true;
+    document.getElementById('btnTurn').disabled=true;document.getElementById('btnAuto').disabled=true;
+    glog('■','Partie terminée — '+(G.cum.p>G.cum.a?'vous battez le pilote automatique !':'le pilote automatique conserve l\'avantage.'),
+      G.cum.p>G.cum.a?'var(--green)':'var(--gold)');
+    toast('Partie terminée — consultez le tableau de résultats');
+  }
+  renderGame();
+}
+function gameAuto(){const G=ST.game;if(!G)return;let g=0;
+  while(!G.over&&g++<60){G.dates.forEach(d=>{const dta=diffD(d,iso(addD(D(G.start),G.t)));
+    if(dta>=0)G.bar[d]=autoPrice(d,dta,G.st.p[d].r)});gameTurn()}}
+function gameBulk(f){const G=ST.game;if(!G)return;
+  const bd=iso(addD(D(G.start),G.t));
+  G.dates.forEach(d=>{if(diffD(d,bd)>=0){
+    const t=G.bar[d]*f;G.bar[d]=CFG.ladder.reduce((a,b)=>Math.abs(b-t)<Math.abs(a-t)?b:a)}});
+  renderGame()}
+function gameCopyRms(){const G=ST.game;if(!G)return;
+  const bd=iso(addD(D(G.start),G.t));
+  G.dates.forEach(d=>{const dta=diffD(d,bd);if(dta>=0)G.bar[d]=autoPrice(d,dta,G.st.p[d].r)});
+  renderGame();toast('Recommandations du RMS copiées dans vos décisions')}
+function setGameBar(d,v){ST.game.bar[d]=+v;renderGame()}
+
+function renderGame(){
+  const G=ST.game;
+  const box=document.getElementById('gameState');
+  if(!G){box.innerHTML='<div class="note">Aucune partie en cours. Choisissez une durée puis lancez une nouvelle partie.</div>';
+    document.getElementById('gameGrid').innerHTML='<div class="tiny" style="padding:20px">La console de décision s\'activera au lancement de la partie.</div>';
+    document.getElementById('gameScore').innerHTML='';document.getElementById('gameLog').innerHTML='';
+    document.getElementById('gameSteps').innerHTML='';chart('chGame',{h:200,labels:[],series:[]});return}
+  const bd=iso(addD(D(G.start),G.t));
+  const ec=(G.cum.p-G.cum.a)/Math.max(1,G.cum.a)*100;
+  box.innerHTML=`<table><tbody>
+    <tr><td>Équipe</td><td><b>${G.team}</b></td></tr>
+    <tr><td>Tour</td><td><b>${Math.min(G.t+1,G.T)} / ${G.T}</b></td></tr>
+    <tr><td>Journée commerciale</td><td>${fmtDL(bd)}</td></tr>
+    <tr><td>CA cumulé</td><td><b class="c-gold">${eur(G.cum.p)}</b></td></tr>
+    <tr><td>Pilote automatique</td><td class="c-m">${eur(G.cum.a)}</td></tr>
+    <tr><td>Écart</td><td class="${ec>=0?'c-g':'c-r'}"><b>${sig(ec)} %</b></td></tr>
+  </tbody></table>`;
+  document.getElementById('gameSteps').innerHTML=
+    Array.from({length:G.T},(_,i)=>`<i class="${i<G.t?'done':i===G.t?'now':''}"></i>`).join('');
+
+  // Console de décision
+  let h='<table><thead><tr><th>Nuit arrivée</th><th>DTA</th><th>Vos ch.</th><th>Dispo</th>'+
+        '<th>Dem. attendue</th><th>Reco RMS</th><th>Votre BAR</th><th>Auto</th><th>Prix fixe</th><th>Statut</th></tr></thead><tbody>';
+  G.dates.forEach(d=>{
+    const dta=diffD(d,bd);
+    const n=getN(d);
+    const s=G.st.p[d];
+    if(dta<0){
+      h+=`<tr style="opacity:.4"><td>${fmtD(d)}</td><td class="tiny">consommée</td>
+        <td>${nf(s.r)}</td><td>—</td><td>—</td><td>—</td>
+        <td class="tiny">${eur(G.bar[d])}</td><td class="tiny">${nf(G.st.a[d].r)} ch.</td>
+        <td class="tiny">${nf(G.st.f[d].r)} ch.</td>
+        <td>${eur(s.rev)}</td></tr>`;return}
+    if(dta>21)return;
+    let att=0;n.segs.forEach(x=>att+=x.D0*(1-pickup(dta,x.tau)));
+    const libre=n.capa-s.r;
+    const auto=autoPrice(d,dta,G.st.a[d].r);
+    h+=`<tr${n.ev?' style="background:rgba(176,136,249,.07)"':''}>
+      <td>${fmtD(d)}${n.ev?' <span class="c-p" title="'+n.ev.nom+'">★</span>':''}</td>
+      <td>${dta}</td><td><b>${nf(s.r)}</b></td>
+      <td class="${libre<6?'c-r':''}">${nf(libre)}</td>
+      <td>${nf(att,1)}</td><td class="c-m">${eur(recoDe(d).p)}</td>
+      <td><select onchange="setGameBar('${d}',this.value)" style="width:88px;padding:3px 5px">
+        ${CFG.ladder.map(p=>`<option value="${p}" ${p===G.bar[d]?'selected':''}>${eur(p)}</option>`).join('')}
+      </select></td>
+      <td class="tiny c-acc">${eur(auto)}</td><td class="tiny c-m">${eur(FIXE)}</td>
+      <td>${libre<=0?'<span class="pill p-close">Complet</span>':
+        att>libre*1.1?'<span class="pill p-warn">Tension</span>':'<span class="pill p-open">Ouvert</span>'}</td></tr>`;
+  });
+  document.getElementById('gameGrid').innerHTML=h+'</tbody></table>';
+
+  // Courbe cumulée
+  chart('chGame',{h:200,labels:G.hist.map((_,i)=>'T'+(i+1)),xEvery:Math.max(1,Math.ceil(G.T/10)),
+    series:[
+      {type:'line',color:'#93a4bf',dash:'3 3',w:1.4,data:G.hist.map(x=>x.cumF)},
+      {type:'line',color:'#7ee0c0',w:1.8,data:G.hist.map(x=>x.cumA)},
+      {type:'line',color:'#4da3ff',w:2.4,data:G.hist.map(x=>x.cum)}
+    ],yFmt:v=>nf(v/1000,0)+'k€'});
+
+  document.getElementById('gameLog').innerHTML='<table><tbody>'+G.log.slice(0,40).map(l=>
+    `<tr><td style="width:20px;color:${l.col}">${l.ic}</td>
+     <td style="text-align:left;color:${l.col};font-size:11px">${l.txt}</td></tr>`).join('')+'</tbody></table>';
+
+  // Score
+  const nd=G.dates.length, cap=CFG.rooms*nd;
+  const R=k=>G.base+G.rooms[k], C=k=>G.baseRev+G.cum[k];
+  const rows=[
+    ['Chambres prises pendant la partie',nf(G.rooms.p),nf(G.rooms.a),nf(G.rooms.f)],
+    ['CA généré pendant la partie',eur(G.cum.p),eur(G.cum.a),eur(G.cum.f)],
+    ['ADR des réservations prises',eur(G.rooms.p?G.cum.p/G.rooms.p:0,2),eur(G.rooms.a?G.cum.a/G.rooms.a:0,2),eur(G.rooms.f?G.cum.f/G.rooms.f:0,2)],
+    ['— — —','','',''],
+    ['Occupation finale de l\'horizon',pc(R('p')/cap*100),pc(R('a')/cap*100),pc(R('f')/cap*100)],
+    ['ADR final',eur(C('p')/R('p'),2),eur(C('a')/R('a'),2),eur(C('f')/R('f'),2)],
+    ['RevPAR final',eur(C('p')/cap,2),eur(C('a')/cap,2),eur(C('f')/cap,2)],
+    ['CA hébergement total',eur(C('p')),eur(C('a')),eur(C('f'))],
+    ['Contribution nette générée',eur(G.net.p),eur(G.net.a),eur(G.net.f)]
+  ];
+  let sc='<table class="scoreboard"><thead><tr><th>Indicateur</th><th>Vous</th><th>RMS auto</th><th>Prix fixe</th></tr></thead><tbody>'+
+    rows.map(r=>r[0].startsWith('—')?'<tr><td colspan="4" style="border-bottom:1px solid var(--line);padding:2px"></td></tr>':
+      `<tr><td>${r[0]}</td><td><b class="c-gold">${r[1]}</b></td><td class="c-m">${r[2]}</td><td class="c-m">${r[3]}</td></tr>`).join('')+
+    '</tbody></table>';
+  if(G.over){
+    const g1=(G.cum.p-G.cum.a)/G.cum.a*100, g2=(G.cum.p-G.cum.f)/G.cum.f*100;
+    const note=Math.max(0,Math.min(20,10+g1*1.6+g2*0.5));
+    sc+=`<div class="note ${g1>=0?'g':'w'}" style="margin-top:9px">
+      <b>Résultat final</b><br>
+      Écart vs. pilote automatique : <b class="${g1>=0?'c-g':'c-r'}">${sig(g1)} %</b><br>
+      Écart vs. stratégie prix fixe : <b class="${g2>=0?'c-g':'c-r'}">${sig(g2)} %</b><br>
+      Note indicative : <b class="c-gold">${nf(note,1)} / 20</b></div>`;
+  }
+  document.getElementById('gameScore').innerHTML=sc;
+}
+
+/* ═══════════════════════ INITIALISATION ═══════════════════════ */
+function recompute(msg){
+  ST.seed=+document.getElementById('seedSel').value;
+  ST.biz=document.getElementById('bizDate').value||iso(new Date());
+  buildNuits();
+  if(!ST.sel||!NMAP[ST.sel])ST.sel=iso(addD(D(ST.biz),14));
+  if(!ST.fcDate||!NMAP[ST.fcDate])ST.fcDate=ST.sel;
+  if(!ST.calMonth)ST.calMonth=new Date(Date.UTC(D(ST.sel).getUTCFullYear(),D(ST.sel).getUTCMonth(),1));
+  document.getElementById('fcDate').value=ST.fcDate;
+  if(!document.getElementById('grpDate').value)document.getElementById('grpDate').value=ST.sel;
+  renderDash();renderFcst();renderPrice();renderInv();renderSeg();renderComp();renderSet();
+  if(msg)toast('Modèle recalculé — scénario '+document.getElementById('seedSel').selectedOptions[0].text);
+}
+function bind(){
+  const live=[['fcWin','fcWinV',v=>v],['fcLy','fcLyV',v=>v],['fcEv','fcEvV',v=>nf(+v,2)],
+    ['prAgg','prAggV',v=>nf(+v,2)],['prCap','prCapV',v=>v],['ivNs','ivNsV',v=>nf(+v,1)],
+    ['ivCx','ivCxV',v=>v],['sgShift','sgShiftV',v=>v],['sgDisc','sgDiscV',v=>v],['cpPos','cpPosV',v=>sig(+v)]];
+  live.forEach(([id,lab,f])=>{const e=document.getElementById(id);if(!e)return;
+    e.addEventListener('input',()=>{document.getElementById(lab).textContent=f(e.value)})});
+
+  ['fcMethod','fcWin','fcLy','fcUncon'].forEach(id=>
+    document.getElementById(id).addEventListener('change',renderFcst));
+  document.getElementById('fcEv').addEventListener('change',()=>recompute());
+  ['prMode','prObj','prAgg','prComp','prElas','prDisp','prCap'].forEach(id=>
+    document.getElementById(id).addEventListener('change',()=>{buildNuits();renderPrice();renderInv();renderDash();renderSeg()}));
+  document.getElementById('calView').addEventListener('change',renderPrice);
+  ['ivMethod','ivNs','ivCx','ivWalk','ivOb','ivLos','ivCta'].forEach(id=>
+    document.getElementById(id).addEventListener('change',renderInv));
+  ['sgShift','sgDisc','sgMkt'].forEach(id=>
+    document.getElementById(id).addEventListener('change',renderSeg));
+  document.getElementById('cpPos').addEventListener('change',renderComp);
+  document.getElementById('fcDate').addEventListener('change',e=>{ST.fcDate=e.target.value;renderFcst()});
+  document.getElementById('bizDate').addEventListener('change',()=>recompute(true));
+  document.getElementById('seedSel').addEventListener('change',()=>recompute(true));
+  ['stVar','stFix','stTva','stTax','stOcc'].forEach(id=>
+    document.getElementById(id).addEventListener('change',()=>{
+      CFG.varCost=+document.getElementById('stVar').value;
+      CFG.fixCost=+document.getElementById('stFix').value;
+      CFG.tva=+document.getElementById('stTva').value;
+      CFG.taxeSejour=+document.getElementById('stTax').value;
+      CFG.paxMoy=+document.getElementById('stOcc').value;
+      recompute()}));
+  document.addEventListener('keydown',e=>{
+    if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
+    const i=TABS.findIndex(t=>document.getElementById('pg-'+t[0]).classList.contains('on'));
+    if(e.key==='ArrowRight'&&i<TABS.length-1)go(TABS[i+1][0]);
+    if(e.key==='ArrowLeft'&&i>0)go(TABS[i-1][0]);
+    if(e.key>='1'&&e.key<='9'&&TABS[+e.key-1])go(TABS[+e.key-1][0]);
+  });
+}
+(function init(){
+  /* Exposition des objets du modèle : permet d'inspecter le simulateur
+     depuis la console du navigateur (CFG, ST, nuit(), optimiser(), emsrb()...) */
+  window.CFG=CFG;window.ST=ST;window.NMAP=NMAP;
+  buildTabs();
+  document.getElementById('bizDate').value=iso(new Date());
+  document.getElementById('stVar').value=CFG.varCost;
+  document.getElementById('stFix').value=CFG.fixCost;
+  bind();
+  recompute();
+  renderGame();
+  renderHelp();
+})();
+</script>
+</body>
+</html>
